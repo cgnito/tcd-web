@@ -1,0 +1,11 @@
+import { ConceptStrip } from "@/components/concept-strip";
+import { Hero } from "@/components/hero";
+
+export default function Home() {
+  return (
+    <main id="main-content" className="flex-1">
+      <Hero />
+      <ConceptStrip />
+    </main>
+  );
+}
