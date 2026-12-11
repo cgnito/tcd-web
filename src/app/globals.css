@@ -1,15 +1,14 @@
 @import "tailwindcss";
 
 @theme {
-  --color-paper: #f5f2ea;
-  --color-paper-raised: #fbf9f3;
-  --color-ink: #182630;
-  --color-teal: #3d8f83;
-  --color-coral: #e58b70;
-  --color-amber: #e7c875;
+  --color-paper: #ffffff;
+  --color-ink: #0a0a0a;
+  --color-graphite: #161616;
+  --color-surface: #f4f4f4;
+  --color-fog: #e6e6e6;
+  --color-ash: #6b6b6b;
 
   --font-sans: var(--font-plex-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-plex-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
 
   --radius-token: 2px;
@@ -28,13 +27,21 @@
   }
 
   ::selection {
-    background-color: var(--color-amber);
-    color: var(--color-ink);
+    background-color: var(--color-ink);
+    color: var(--color-paper);
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-teal);
+    outline: 2px solid var(--color-ink);
     outline-offset: 3px;
+  }
+
+  summary {
+    list-style: none;
+  }
+
+  summary::-webkit-details-marker {
+    display: none;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -67,9 +74,9 @@
     font-family: var(--font-mono);
     font-size: 0.6875rem;
     font-weight: 500;
-    letter-spacing: 0.16em;
+    letter-spacing: 0.14em;
     text-transform: uppercase;
-    color: color-mix(in srgb, var(--color-ink) 62%, transparent);
+    color: var(--color-ash);
     transition: color 180ms ease;
   }
 
@@ -96,27 +103,25 @@
     transform: scaleX(1);
   }
 
-  .ink-highlight {
-    background-image: linear-gradient(
-      transparent 63%,
-      color-mix(in srgb, var(--color-amber) 84%, transparent) 63%,
-      color-mix(in srgb, var(--color-amber) 84%, transparent) 92%,
-      transparent 92%
-    );
-    box-decoration-break: clone;
-    -webkit-box-decoration-break: clone;
+  .article-link {
+    text-decoration-line: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.22em;
+    text-decoration-color: color-mix(in srgb, var(--color-ink) 35%, transparent);
+    transition:
+      text-decoration-color 160ms ease,
+      color 160ms ease;
   }
 
-  .blueprint-grid {
-    background-image:
-      linear-gradient(to right, rgba(24, 38, 48, 0.055) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(24, 38, 48, 0.055) 1px, transparent 1px);
-    background-size: 48px 48px;
-    mask-image: linear-gradient(
-      to bottom,
-      #000 0%,
-      rgba(0, 0, 0, 0.72) 58%,
-      transparent 100%
-    );
+  .article-link:hover {
+    text-decoration-color: var(--color-ink);
+  }
+
+  .article-copy p {
+    color: color-mix(in srgb, var(--color-ink) 84%, transparent);
+  }
+
+  .hairline {
+    border-color: color-mix(in srgb, var(--color-ink) 14%, transparent);
   }
 }

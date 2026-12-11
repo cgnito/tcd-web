@@ -1,12 +1,15 @@
-# TCD — Understanding Constrained Decoding
+# TCD — Building a Constrained Decoder from Scratch
 
-An educational website about constrained decoding: how a language model can be
-restricted to generate only tokens that keep its output inside a defined
-structure.
+A monochrome, article-first website about [TCD](https://github.com/cgnito/tcd),
+a small Python implementation of token-level constrained decoding.
 
-This repository currently contains the Phase 1 foundation: project setup, design
-tokens, a responsive page shell, and the homepage hero. The full article and
-interactive walkthrough are later phases.
+The site explains why structured generation is difficult, how constrained
+decoding works, how TCD implements regex and JSON Schema constraints, and what
+the project's exploratory benchmark does and does not show.
+
+The current phase establishes the editorial foundation: article content,
+monochrome design system, responsive reading layout, and a clearly labelled
+preview of the central walkthrough. The playable walkthrough is Phase 2.
 
 ## Development
 
@@ -32,9 +35,12 @@ npm start          # serve the production build
 ```text
 src/
 ├── app/                  # App Router entry points, metadata, and global styles
-├── components/           # Page sections and reusable UI components
-├── content/              # Editorial copy and illustrative demo data
-└── lib/                  # Site configuration and shared constants
+├── components/
+│   ├── article/          # Article header, body, figures, and inline formatting
+│   ├── ui/               # Shared layout primitives
+│   └── walkthrough.tsx   # Central constrained-decoding section
+├── content/              # Article copy and walkthrough data
+└── lib/                  # Site configuration and navigation
 ```
 
-Project decisions, phases, and acceptance criteria live in `PLAN.md`.
+Project decisions, phases, and acceptance criteria live in [`plan.md`](./plan.md).

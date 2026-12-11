@@ -12,15 +12,11 @@ export function SiteHeader() {
           aria-label="TCD home"
           className="group flex min-w-0 items-center gap-3"
         >
-          <span className="font-display text-[1.4rem] font-semibold leading-none tracking-[-0.04em]">
+          <span className="font-mono text-[1.15rem] font-medium leading-none tracking-[-0.04em]">
             TCD
           </span>
-          <span
-            aria-hidden="true"
-            className="size-1.5 shrink-0 bg-teal transition-colors group-hover:bg-coral"
-          />
-          <span className="hidden truncate border-l border-ink/15 pl-3 font-mono text-[9px] uppercase tracking-[0.16em] text-ink/50 xl:inline">
-            Understanding constrained decoding
+          <span className="hidden truncate border-l border-ink/15 pl-3 font-mono text-[9px] uppercase tracking-[0.16em] text-ash sm:inline">
+            Tiny Constrained Decoder
           </span>
         </Link>
 

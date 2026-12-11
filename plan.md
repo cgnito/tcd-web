@@ -1,0 +1,552 @@
+# TCD Web — Project Plan
+
+## 1. Project Overview
+
+**Project:** TCD — Tiny Constrained Decoder  
+**Repository:** `tcd-web`  
+**Implementation repository:** [cgnito/tcd](https://github.com/cgnito/tcd)
+
+### Purpose
+
+Build an interactive technical article about TCD, a small Python implementation of token-level constrained decoding. The site should explain the problem, the mechanics, the implementation, and the experimental evidence behind the project.
+
+It is not a SaaS landing page. It is a long-form engineering write-up with one carefully designed interactive walkthrough near the beginning.
+
+### Article
+
+**Title:** Building a Constrained Decoder from Scratch  
+**Description:** A first-principles look at how language models can be guided to produce structured output, one token at a time.
+
+### Audience
+
+- Developers who understand basic programming but may not know constrained decoding.
+- Readers interested in structured generation, tokenisation, finite automata, and JSON parsing.
+- Developers who want to see how a constrained decoder works below the API level.
+
+### Core message
+
+> Constrained decoding does not generate structure. It restricts which tokens the model is allowed to choose at each step.
+
+---
+
+## 2. Product Principles
+
+### Article first
+
+The page is one cohesive article. The header, introduction, walkthrough, and technical sections should read as a single editorial experience. Avoid disconnected marketing sections, feature grids, and dashboard-like decoration.
+
+### The walkthrough is the centrepiece
+
+The interactive walkthrough should teach the generation loop by stepping through actual authored states. It must be more than an animation. Readers should be able to play, pause, step, reset, and scrub through the sequence.
+
+The model is not run in the browser. All logits, probabilities, and constraint states are deterministic illustrative data, clearly labelled as such.
+
+### Technically accurate
+
+Every explanation must agree with TCD's actual implementation.
+
+Important facts:
+
+- The model produces logits over its vocabulary at each generation step.
+- The constraint determines which token IDs are valid from the current state.
+- Invalid logits are replaced with negative infinity (`-inf`).
+- Valid logits remain unchanged.
+- Softmax gives masked tokens zero probability.
+- The decoding strategy selects from the remaining valid tokens.
+- The selected token is appended to the output.
+- The constraint state is updated using the token's complete decoded text.
+- The process repeats.
+
+TCD supports:
+
+- Regex constraints compiled from an NFA to a DFA.
+- A subset of JSON Schema enforced by an incremental JSON parser.
+- Token-level constraint checking.
+- Additive invalid-logit masking during generation.
+
+TCD does not provide unrestricted global lookahead or backtracking. A locally valid token does not prove that a complete valid sequence remains reachable.
+
+### Honest demonstrations
+
+Do not present illustrative numbers as real model measurements. Do not invent benchmarks, dates, author names, or capabilities. Clearly separate simplified explanations from implementation details.
+
+### Controlled scope
+
+Implement one phase at a time. Do not add a backend, authentication, database, live-model playground, analytics, or unnecessary libraries.
+
+---
+
+## 3. Design Direction
+
+### Visual language
+
+Strict black-and-white editorial design:
+
+- White page background.
+- Near-black primary text.
+- Neutral grey secondary text.
+- Thin grey borders and dividers.
+- Near-black panels with white text for technical visualisations and code.
+- No teal, coral, amber, blue, green, purple, gradients, or other accent colours.
+- Visual interest comes from typography, spacing, contrast, borders, and layout.
+
+### Typography
+
+- IBM Plex Sans for body copy, headings, and interface text.
+- IBM Plex Mono for code, tokens, labels, metrics, and technical annotations.
+
+Typography should be confident and readable, not decorative.
+
+### Layout
+
+- Narrow reading column for long-form prose.
+- Wider canvas for figures, code, tables, and the walkthrough.
+- Thin rules between major sections.
+- Generous vertical spacing.
+- Minimal, restrained navigation.
+- Responsive layouts that do not simply shrink desktop diagrams.
+
+### Avoid
+
+- SaaS hero sections.
+- Feature cards and feature grids.
+- Rounded card stacks.
+- Decorative animation loops.
+- Fake statistics or marketing claims.
+- Excessive navigation.
+- Stock illustrations.
+
+### Current tokens
+
+| Role | Value |
+|---|---|
+| Paper | `#ffffff` |
+| Ink | `#0a0a0a` |
+| Graphite | `#161616` |
+| Surface | `#f4f4f2` |
+| Fog | `#e6e6e2` |
+| Ash | `#6b6b66` |
+
+The palette is exposed through Tailwind theme tokens in `src/app/globals.css`.
+
+---
+
+## 4. Content Architecture
+
+### Page order
+
+1. Site header with TCD wordmark, minimal navigation, and GitHub link.
+2. Article header with title, description, project metadata, source links, and introduction.
+3. Interactive walkthrough preview, marked for Phase 2.
+4. Article body with nine sections:
+
+   1. Why I built TCD.
+   2. What is constrained decoding?
+   3. Where the constraint fits.
+   4. How TCD represents constraints.
+   5. The tokenisation complication.
+   6. What I learned building it.
+   7. Limitations.
+   8. Experiments and benchmarks.
+   9. Conclusion.
+
+5. Site footer with project and benchmark links.
+
+### Content source
+
+The article lives in `src/content/article.ts` as typed structured data. The page renders it through small article components. A lightweight inline formatter supports bold text, inline code, and links. No CMS or content framework is needed.
+
+The walkthrough storyboard and preview state live in `src/content/walkthrough.ts`.
+
+---
+
+## 5. Technical Foundation
+
+### Stack
+
+- Next.js 16.5.1 with the App Router.
+- React 19.3.1.
+- TypeScript 5.
+- Tailwind CSS 4.3.3 through `@tailwindcss/turbopack`.
+- ESLint 10.16.0.
+
+### Structure
+
+```text
+src/
+├── app/                  # App Router entry points, metadata, global styles
+├── components/
+│   ├── article/          # Article header, body, figures, inline formatting
+│   ├── ui/               # Shared layout primitives
+│   ├── site-header.tsx
+│   ├── mobile-nav.tsx
+│   ├── site-footer.tsx
+│   └── walkthrough.tsx
+├── content/              # Article copy and walkthrough data
+└── lib/                  # Site configuration and navigation
+```
+
+### Engineering guidelines
+
+- Keep content, presentation, and interaction logic separate.
+- Use semantic HTML and accessible controls.
+- Prefer lightweight dependencies. No UI, icon, or animation libraries without a clear reason.
+- Keep the project readable and easy to modify.
+- Verify with lint, typecheck, and a production build after each phase.
+
+---
+
+# 6. Development Roadmap
+
+Phases are completed in order. A phase is marked complete only when its acceptance criteria are satisfied.
+
+## Phase 1 — Foundation and Editorial Direction
+
+**Status:** Completed
+
+### Purpose
+
+Redirect the existing warm-coloured landing page into a monochrome, article-first technical publication, and establish the real content source and walkthrough placement.
+
+### Implemented
+
+- Replaced the warm palette with white, near-black, and neutral greys.
+- Removed teal, coral, amber, gradients, the blueprint grid, and the typographic highlight.
+- Switched typography to IBM Plex Sans and IBM Plex Mono only.
+- Removed the SaaS hero, static token preview, concept strip, and old home content.
+- Restructured the page around the article.
+- Added an editorial article header with title, description, source links, and the supplied introduction.
+- Added a central dark walkthrough section with a designed static preview of the Phase 2 experience.
+- Wrote the full article as structured content in `src/content/article.ts`.
+- Added static diagrams for the generation pipeline, logit masking, regex automata, parser state, and tokenisation.
+- Added the strict benchmark table, the fence-stripping caveat, latency, and truncation notes.
+- Updated the shared header, mobile navigation, footer, metadata, favicon, and site configuration.
+- Replaced `PLAN.md` with this canonical `plan.md`.
+- Updated `README.md` and `AGENTS.md` to describe the new direction.
+
+### Acceptance criteria
+
+- [x] The application builds successfully.
+- [x] The design uses only black, white, and neutral greys.
+- [x] The page is article-first, not landing-page-first.
+- [x] The article header and introduction are implemented.
+- [x] The walkthrough has a clearly established central place.
+- [x] The article content lives in a maintainable content source.
+- [x] The benchmark result is presented as exploratory and includes the fence-stripping caveat.
+- [x] The old hero, token preview, concept strip, and warm design language are removed.
+- [x] `PLAN.md` is removed in favour of `plan.md`.
+- [x] The project passes lint, typecheck, and production build.
+
+### Deliverable
+
+A responsive, monochrome, article-first website with real article content and a clearly labelled walkthrough preview.
+
+### Completion record
+
+**Completed:** 11 December 2026
+
+**Design and content decisions:**
+
+- The site now uses a strict monochrome system. Emphasis comes from scale, spacing, borders, and black-and-white inversion rather than colour.
+- IBM Plex Sans and IBM Plex Mono replace the previous display/body/mono pairing. This keeps the site closer to an engineering notebook than a marketing page.
+- The introduction uses the supplied copy. No author name or publication date was invented.
+- The walkthrough is presented as an illustrative simulation. The preview shows step 4 of the 8-step storyboard and explicitly says that the controls arrive in Phase 2. No fake playable controls are rendered.
+- The article uses typed structured data rather than a CMS or MDX dependency.
+- The benchmark section reports the strict raw-output results and the fence-stripped comparison. It does not claim that TCD is faster or universally better.
+- Static diagrams are labelled and use deterministic illustrative values. The walkthrough preview values are internally consistent: the generated output is ready for a property name, `"age"` and `"is_student"` are the remaining required properties, and all other displayed candidates are masked.
+
+**Files created:**
+
+- `plan.md`
+- `src/content/article.ts`
+- `src/content/walkthrough.ts`
+- `src/components/walkthrough.tsx`
+- `src/components/article/article-header.tsx`
+- `src/components/article/article-body.tsx`
+- `src/components/article/article-figure.tsx`
+- `src/components/article/inline-text.tsx`
+
+**Files modified:**
+
+- `README.md`
+- `AGENTS.md`
+- `src/app/globals.css`
+- `src/app/layout.tsx`
+- `src/app/page.tsx`
+- `src/app/icon.svg`
+- `src/components/site-header.tsx`
+- `src/components/mobile-nav.tsx`
+- `src/components/site-footer.tsx`
+- `src/lib/site.ts`
+
+**Files removed:**
+
+- `PLAN.md`
+- `src/components/hero.tsx`
+- `src/components/token-preview.tsx`
+- `src/components/concept-strip.tsx`
+- `src/components/ui/button-link.tsx`
+- `src/content/home.ts`
+
+**Verification:**
+
+- `npm run lint` — passed.
+- `npm run typecheck` — passed.
+- `npm run build` — passed. The homepage is prerendered as static content.
+- Production server served the page with HTTP 200.
+- Browser checks at 1440, 820, 390, and 320 pixels found no page-level horizontal overflow and no console or page errors.
+- A computed-style scan found no non-greyscale text, background, or border colours in the rendered page.
+- The mobile menu opened, closed with Escape, and returned focus to its trigger.
+- The article table of contents contained all nine sections.
+- Keyboard focus reached the walkthrough link with a visible focus state.
+
+**Known issues:**
+
+- The walkthrough is a static preview, not a playable simulator.
+- The article uses no author name or publication date because none was supplied.
+- Benchmark figures should be rechecked against the committed repository results during the final accuracy review.
+- The regex and JSON Schema support descriptions deliberately describe only the implemented subset.
+
+**Next phase:** Phase 2 — Interactive Constrained Decoding Walkthrough (not started).
+
+---
+
+## Phase 2 — Interactive Constrained Decoding Walkthrough
+
+**Status:** Not started
+
+### Purpose
+
+Turn the static walkthrough preview into the central playable explanation of the generation loop.
+
+### Deliverable
+
+A deterministic, accessible, 8-step interactive walkthrough that shows how a JSON object is generated under a constraint.
+
+### Dependencies
+
+Phase 1 complete.
+
+### Example scenario
+
+Schema:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "name": { "type": "string" },
+    "age": { "type": "integer" },
+    "is_student": { "type": "boolean" }
+  },
+  "required": ["name", "age", "is_student"]
+}
+```
+
+Final illustrative output:
+
+```json
+{
+  "name": "Ada",
+  "age": 21,
+  "is_student": true
+}
+```
+
+### Storyboard
+
+1. **The task** — Show the prompt and simplified schema.
+2. **The model predicts** — Show the current context and illustrative candidate logits.
+3. **The constraint checks candidates** — Show the current parser state and which candidates are valid.
+4. **Invalid logits are masked** — Show invalid logits becoming `-inf`. Valid logits remain unchanged.
+5. **Probabilities are calculated** — Show softmax probabilities; masked tokens have zero probability.
+6. **A token is selected** — Show one valid token being appended to the output.
+7. **The constraint state updates** — Show the parser/automaton advancing by the token's full decoded text.
+8. **Generation continues** — Repeat until the example is complete and valid.
+
+### Data model
+
+Extend `src/content/walkthrough.ts` into a deterministic sequence of authored states. A suitable shape:
+
+```ts
+type WalkthroughCandidate = {
+  token: string;
+  logit: number;
+  valid: boolean;
+  maskedLogit: number;
+  probability: number;
+};
+
+type WalkthroughState = {
+  id: string;
+  number: string;
+  title: string;
+  narration: string;
+  output: string;
+  constraint: {
+    context: string;
+    expecting: string;
+    requiredRemaining: string[];
+  };
+  candidates: WalkthroughCandidate[];
+  selectedToken?: string;
+};
+```
+
+Rules for the data:
+
+- Every state must be internally consistent.
+- A selected token must be present in the candidate set and must be valid.
+- The output after a selection must equal the previous output plus the selected token.
+- Constraint state must advance to reflect the selected token.
+- Probability mass must be distributed only over valid candidates.
+- The final state must produce the complete valid JSON object.
+
+### Controls
+
+- Play.
+- Pause.
+- Previous step.
+- Next step.
+- Reset.
+- Timeline scrub.
+- Visible current step number and title.
+- Visible progress.
+
+Every control must work. Previous and reset must restore real earlier states, not only change labels.
+
+### Technical requirements
+
+- Do not run model inference in the browser.
+- Label the experience as an illustrative simulation.
+- Make the distinction between model logits and constraint filtering clear.
+- Keep valid logits unchanged during masking.
+- Use negative infinity for invalid logits.
+- Show zero probability after softmax for masked tokens.
+- Use the token's complete decoded text when advancing the constraint.
+- Explain that local validity is not a guarantee of global completion.
+
+### Accessibility
+
+- Keyboard-operable controls.
+- Visible focus states.
+- `aria-live` announcements for step changes that are not too noisy.
+- Pause control for autoplay.
+- Respect `prefers-reduced-motion`.
+- Mobile layout that keeps the output, candidates, and constraint state readable.
+
+### Acceptance criteria
+
+- [ ] All 8 steps are implemented.
+- [ ] All controls work correctly.
+- [ ] The sequence is deterministic.
+- [ ] Every displayed state is technically consistent.
+- [ ] The final output is valid against the example schema.
+- [ ] The simulation is clearly labelled as illustrative.
+- [ ] The experience works on desktop and mobile.
+- [ ] The walkthrough is keyboard accessible and respects reduced motion.
+- [ ] Lint, typecheck, and production build pass.
+
+---
+
+## Phase 3 — Technical Article Presentation and Deeper Diagrams
+
+**Status:** Not started
+
+### Purpose
+
+Strengthen the article's technical presentation with richer code examples, diagrams, and reading aids, without changing the core narrative.
+
+### Work
+
+- Add focused code excerpts from the actual TCD implementation where they clarify a concept.
+- Improve the regex/NFA/DFA diagram and the incremental parser diagram.
+- Add a tokenisation diagram that shows how one token can advance multiple constraint transitions.
+- Add a masking/softmax diagram tied to the walkthrough's example.
+- Add section-level anchors and active-section navigation if it improves reading.
+- Add references or further-reading links where useful.
+- Preserve the article's honest, first-person tone.
+
+### Acceptance criteria
+
+- [ ] Diagrams are accurate and readable on mobile and desktop.
+- [ ] Code examples match the actual implementation.
+- [ ] Technical explanations are consistent with the walkthrough and benchmark section.
+- [ ] No marketing copy or invented capabilities are introduced.
+- [ ] Lint, typecheck, and production build pass.
+
+---
+
+## Phase 4 — Polish and Quality
+
+**Status:** Not started
+
+### Purpose
+
+Prepare the article for publication and review the whole experience end to end.
+
+### Work
+
+- Responsive testing at desktop, tablet, and narrow mobile widths.
+- Accessibility review: headings, focus, keyboard, contrast, reduced motion, landmarks.
+- Performance checks for fonts, CSS, and static assets.
+- Metadata and social sharing review.
+- Final technical accuracy review of the article, benchmark numbers, and links.
+- Verify all external links.
+- Review the deployed build.
+- Confirm the walkthrough remains usable on mobile.
+
+### Acceptance criteria
+
+- [ ] No known blocking layout or interaction bugs.
+- [ ] The walkthrough remains usable on mobile.
+- [ ] Keyboard and reduced-motion behaviour are verified.
+- [ ] Metadata and links are correct.
+- [ ] Benchmark numbers match the committed repository results.
+- [ ] Production build succeeds.
+- [ ] The deployed site is publicly accessible.
+
+---
+
+# 7. Workflow
+
+### Before implementation
+
+1. Read this plan.
+2. Inspect the current repository.
+3. Identify the active phase.
+4. Confirm the phase's acceptance criteria.
+5. Do not assume later phases are in scope.
+
+### During implementation
+
+1. Work only on the requested phase.
+2. Do not silently expand scope.
+3. Preserve the monochrome editorial direction.
+4. Keep content, presentation, and interaction logic separate.
+5. Verify behaviour rather than assuming it works.
+6. If a requirement is ambiguous, surface the uncertainty before making a major architectural assumption.
+
+### After implementation
+
+1. Summarize what was implemented.
+2. List files created, modified, and removed.
+3. Explain important decisions.
+4. Report lint, typecheck, build, and browser results.
+5. List known issues and unfinished work.
+6. Update this `plan.md`:
+   - Mark the phase complete only when its acceptance criteria are satisfied.
+   - Record a short completion summary.
+   - Note relevant decisions and outstanding issues.
+   - Identify the next phase.
+7. Suggest one concise conventional commit message.
+
+### Commit messages
+
+Use conventional commit style, for example:
+
+```text
+feat: establish TCD website foundation
+feat: redirect site to monochrome article format
+feat: add constrained decoding walkthrough
+```

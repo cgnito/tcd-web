@@ -1,20 +1,10 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
-import {
-  Bricolage_Grotesque,
-  IBM_Plex_Mono,
-  IBM_Plex_Sans,
-} from "next/font/google";
+import { IBM_Plex_Mono, IBM_Plex_Sans } from "next/font/google";
 import "./globals.css";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { siteConfig } from "@/lib/site";
-
-const displayFont = Bricolage_Grotesque({
-  subsets: ["latin"],
-  variable: "--font-bricolage",
-  display: "swap",
-});
 
 const bodyFont = IBM_Plex_Sans({
   subsets: ["latin"],
@@ -37,16 +27,18 @@ export const metadata: Metadata = {
   },
   description: siteConfig.description,
   applicationName: siteConfig.name,
+  authors: [{ name: "TCD project" }],
   openGraph: {
     title: siteConfig.title,
     description: siteConfig.description,
     siteName: siteConfig.name,
-    type: "website",
+    type: "article",
   },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#f5f2ea",
+  themeColor: "#ffffff",
+  colorScheme: "light",
 };
 
 export default function RootLayout({
@@ -55,7 +47,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${displayFont.variable} ${bodyFont.variable} ${monoFont.variable}`}
+      className={`${bodyFont.variable} ${monoFont.variable}`}
     >
       <body className="flex min-h-screen flex-col bg-paper text-ink antialiased">
         <a
