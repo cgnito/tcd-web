@@ -123,9 +123,9 @@ Typography should be confident and readable, not decorative.
 | Paper | `#ffffff` |
 | Ink | `#0a0a0a` |
 | Graphite | `#161616` |
-| Surface | `#f4f4f2` |
-| Fog | `#e6e6e2` |
-| Ash | `#6b6b66` |
+| Surface | `#f4f4f4` |
+| Fog | `#e6e6e6` |
+| Ash | `#6b6b6b` |
 
 The palette is exposed through Tailwind theme tokens in `src/app/globals.css`.
 
@@ -137,7 +137,7 @@ The palette is exposed through Tailwind theme tokens in `src/app/globals.css`.
 
 1. Site header with TCD wordmark, minimal navigation, and GitHub link.
 2. Article header with title, description, project metadata, source links, and introduction.
-3. Interactive walkthrough preview, marked for Phase 2.
+3. Interactive constrained decoding walkthrough.
 4. Article body with nine sections:
 
    1. Why I built TCD.
@@ -156,7 +156,7 @@ The palette is exposed through Tailwind theme tokens in `src/app/globals.css`.
 
 The article lives in `src/content/article.ts` as typed structured data. The page renders it through small article components. A lightweight inline formatter supports bold text, inline code, and links. No CMS or content framework is needed.
 
-The walkthrough storyboard and preview state live in `src/content/walkthrough.ts`.
+The walkthrough storyboard, candidate scores, and deterministic states live in `src/content/walkthrough.ts`.
 
 ---
 
@@ -181,6 +181,9 @@ src/
 │   ├── site-header.tsx
 │   ├── mobile-nav.tsx
 │   ├── site-footer.tsx
+│   ├── walkthrough/
+│   │   ├── walkthrough-candidates.tsx
+│   │   └── walkthrough-controls.tsx
 │   └── walkthrough.tsx
 ├── content/              # Article copy and walkthrough data
 └── lib/                  # Site configuration and navigation
@@ -313,7 +316,7 @@ A responsive, monochrome, article-first website with real article content and a 
 
 ## Phase 2 — Interactive Constrained Decoding Walkthrough
 
-**Status:** Not started
+**Status:** Completed
 
 ### Purpose
 
@@ -326,6 +329,18 @@ A deterministic, accessible, 8-step interactive walkthrough that shows how a JSO
 ### Dependencies
 
 Phase 1 complete.
+
+### Implemented
+
+- Replaced the static preview with a client-side playback state machine.
+- Added all eight authored states, from the prompt to the completed JSON object.
+- Computed masked logits and softmax probabilities from the shared illustrative candidate set.
+- Added play, pause, previous, next, reset, replay, and jump-to-step controls.
+- Added visible current-step, progress, output, candidate, and constraint-state updates.
+- Added keyboard focus styles, `aria-live` step announcements, and `aria-current` timeline state.
+- Kept autoplay manual, capped at the final step, and cleaned up its timer on every transition.
+- Added mobile candidate cards and responsive controls that avoid page-level overflow.
+- Labelled scores and probabilities as illustrative and distinguished the displayed first-token cycle from the final completed state.
 
 ### Example scenario
 
@@ -366,9 +381,19 @@ Final illustrative output:
 
 ### Data model
 
-Extend `src/content/walkthrough.ts` into a deterministic sequence of authored states. A suitable shape:
+Extend `src/content/walkthrough.ts` into a deterministic sequence of authored states. The implemented shape is:
 
 ```ts
+type WalkthroughPhase =
+  | "task"
+  | "predict"
+  | "check"
+  | "mask"
+  | "probability"
+  | "select"
+  | "advance"
+  | "complete";
+
 type WalkthroughCandidate = {
   token: string;
   logit: number;
@@ -377,16 +402,18 @@ type WalkthroughCandidate = {
   probability: number;
 };
 
-type WalkthroughState = {
+type WalkthroughStep = {
   id: string;
   number: string;
   title: string;
+  phase: WalkthroughPhase;
   narration: string;
   output: string;
   constraint: {
     context: string;
     expecting: string;
     requiredRemaining: string[];
+    note: string;
   };
   candidates: WalkthroughCandidate[];
   selectedToken?: string;
@@ -437,15 +464,64 @@ Every control must work. Previous and reset must restore real earlier states, no
 
 ### Acceptance criteria
 
-- [ ] All 8 steps are implemented.
-- [ ] All controls work correctly.
-- [ ] The sequence is deterministic.
-- [ ] Every displayed state is technically consistent.
-- [ ] The final output is valid against the example schema.
-- [ ] The simulation is clearly labelled as illustrative.
-- [ ] The experience works on desktop and mobile.
-- [ ] The walkthrough is keyboard accessible and respects reduced motion.
-- [ ] Lint, typecheck, and production build pass.
+- [x] All 8 steps are implemented.
+- [x] All controls work correctly.
+- [x] The sequence is deterministic.
+- [x] Every displayed state is technically consistent.
+- [x] The final output is valid against the example schema.
+- [x] The simulation is clearly labelled as illustrative.
+- [x] The experience works on desktop and mobile.
+- [x] The walkthrough is keyboard accessible and respects reduced motion.
+- [x] Lint, typecheck, and production build pass.
+
+### Completion record
+
+**Completed:** 11 December 2026
+
+**Design and content decisions:**
+
+- The walkthrough shows one complete first-token cycle, then advances to the finished JSON example. It does not pretend to replay every intermediate token.
+- Candidate probabilities are computed from the valid logits at module load. The same candidate set is reused, while each phase reveals only the columns relevant to that step.
+- The whitespace candidate is displayed as a quoted blank rather than a control glyph, so it remains legible in IBM Plex Mono.
+- The selected token is marked `selected` on selection and `consumed` after the constraint state advances.
+- The constraint state remains local to the walkthrough. The article still states that local validity is not a guarantee of global completion.
+- Autoplay is opt-in. It uses a single cleaned-up timeout, pauses on manual navigation, and stops at the final step.
+
+**Files created:**
+
+- `src/components/walkthrough/walkthrough-controls.tsx`
+- `src/components/walkthrough/walkthrough-candidates.tsx`
+
+**Files modified:**
+
+- `src/content/walkthrough.ts`
+- `src/components/walkthrough.tsx`
+- `plan.md`
+- `README.md`
+
+**Files removed:**
+
+- None.
+
+**Verification:**
+
+- `npm run lint` — passed.
+- `npm run typecheck` — passed.
+- `npm run build` — passed. The homepage is prerendered as static content.
+- Production server served the page with HTTP 200.
+- Browser checks at 1440, 820, 390, and 320 pixels found no page-level horizontal overflow, no console or page errors, and no non-greyscale colours.
+- Next, previous, reset, timeline jump, play, pause, and replay were exercised. Previous and reset restored the authored states.
+- Autoplay advanced from step 1 to step 2 and paused on demand. Playing from step 7 stopped at step 8 with the replay control shown.
+- Candidate status changed correctly across raw logits, validity, masking, softmax, selection, and consumption.
+- The final output parsed as the expected JSON object with `name`, `age`, and `is_student`.
+- Reduced-motion mode reported near-zero transition and animation durations and automatic scrolling.
+
+**Known issues:**
+
+- The walkthrough does not animate the remaining tokens between the opening brace and the final object.
+- Benchmark figures remain subject to the final accuracy review in Phase 4.
+
+**Next phase:** Phase 3 — Technical Article Presentation and Deeper Diagrams (not started).
 
 ---
 

@@ -7,9 +7,11 @@ The site explains why structured generation is difficult, how constrained
 decoding works, how TCD implements regex and JSON Schema constraints, and what
 the project's exploratory benchmark does and does not show.
 
-The current phase establishes the editorial foundation: article content,
-monochrome design system, responsive reading layout, and a clearly labelled
-preview of the central walkthrough. The playable walkthrough is Phase 2.
+The current phase implements the central interactive walkthrough. It steps
+through an authored first-token decision, showing candidate logits, constraint
+validation, masking, softmax, selection, and the completed JSON object. The
+walkthrough supports playback, manual stepping, timeline jumps, keyboard use,
+and reduced-motion preferences.
 
 ## Development
 
@@ -38,6 +40,7 @@ src/
 ├── components/
 │   ├── article/          # Article header, body, figures, and inline formatting
 │   ├── ui/               # Shared layout primitives
+│   ├── walkthrough/      # Playback controls and candidate presentation
 │   └── walkthrough.tsx   # Central constrained-decoding section
 ├── content/              # Article copy and walkthrough data
 └── lib/                  # Site configuration and navigation
