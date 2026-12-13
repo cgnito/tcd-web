@@ -53,9 +53,14 @@ function ArticleBlockView({ block }: { block: ArticleBlock }) {
             <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-white/60">
               {block.language}
             </span>
-            <span className="font-mono text-[10px] text-white/45">code</span>
+            <span className="font-mono text-[10px] text-white/55">code</span>
           </div>
-          <pre className="overflow-x-auto p-4 font-mono text-[12px] leading-relaxed sm:p-5">
+          <pre
+            className="overflow-x-auto p-4 font-mono text-[12px] leading-relaxed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-paper sm:p-5"
+            tabIndex={0}
+            role="group"
+            aria-label={`${block.language} code sample`}
+          >
             <code>{block.code}</code>
           </pre>
           {block.caption ? (
@@ -82,7 +87,12 @@ function ArticleBlockView({ block }: { block: ArticleBlock }) {
     case "table":
       return (
         <figure className="my-8">
-          <div className="overflow-x-auto border border-ink/15">
+          <div
+            className="overflow-x-auto border border-ink/15"
+            role="group"
+            aria-label={block.caption ?? "Scrollable data table"}
+            tabIndex={0}
+          >
             <table className="w-full min-w-[520px] border-collapse text-left text-sm">
               <thead>
                 <tr className="border-b border-ink/15 bg-surface">

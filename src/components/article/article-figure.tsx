@@ -79,7 +79,7 @@ function PipelineFigure() {
         <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-white/60">
           Generation loop
         </p>
-        <div className="flex gap-4 font-mono text-[10px] uppercase tracking-[0.12em] text-white/45">
+        <div className="flex gap-4 font-mono text-[10px] uppercase tracking-[0.12em] text-white/55">
           <span>model</span>
           <span>constraint</span>
           <span>decoder</span>
@@ -93,7 +93,7 @@ function PipelineFigure() {
               <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-white/60">
                 {String(index + 1).padStart(2, "0")}
               </p>
-              <p className="font-mono text-[9px] uppercase tracking-[0.12em] text-white/40">
+              <p className="font-mono text-[9px] uppercase tracking-[0.12em] text-white/55">
                 {step.owner}
               </p>
             </div>
@@ -114,15 +114,30 @@ function MaskingFigure() {
       <div className="border-b border-white/10 px-4 py-3 font-mono text-[10px] uppercase tracking-[0.16em] text-white/60">
         Illustrative first-token candidates
       </div>
-      <div className="overflow-x-auto">
+      <div
+        className="overflow-x-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-paper"
+        role="group"
+        aria-label="Scrollable first-token candidate table"
+        tabIndex={0}
+      >
         <table className="w-full min-w-[560px] border-collapse text-left">
           <thead>
             <tr className="border-b border-white/10 font-mono text-[10px] uppercase tracking-[0.12em] text-white/60">
-              <th className="px-4 py-3 font-normal">Token</th>
-              <th className="px-4 py-3 text-right font-normal">Logit</th>
-              <th className="px-4 py-3 text-right font-normal">Mask</th>
-              <th className="px-4 py-3 text-right font-normal">After mask</th>
-              <th className="px-4 py-3 text-right font-normal">Probability</th>
+              <th className="px-4 py-3 font-normal" scope="col">
+                Token
+              </th>
+              <th className="px-4 py-3 text-right font-normal" scope="col">
+                Logit
+              </th>
+              <th className="px-4 py-3 text-right font-normal" scope="col">
+                Mask
+              </th>
+              <th className="px-4 py-3 text-right font-normal" scope="col">
+                After mask
+              </th>
+              <th className="px-4 py-3 text-right font-normal" scope="col">
+                Probability
+              </th>
             </tr>
           </thead>
           <tbody className="font-mono text-xs">
@@ -170,7 +185,12 @@ function RegexFigure() {
           <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-white/60">
             NFA shape
           </p>
-          <pre className="mt-4 overflow-x-auto font-mono text-[11px] leading-relaxed text-white/80">
+          <pre
+            className="mt-4 overflow-x-auto font-mono text-[11px] leading-relaxed text-white/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-paper"
+            tabIndex={0}
+            role="group"
+            aria-label="NFA construction"
+          >
 {`start ─ε→ y·e·s ─ε→ accept
       ─ε→ n·o   ─ε→ accept`}
           </pre>
@@ -182,7 +202,12 @@ function RegexFigure() {
           <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-white/60">
             DFA state path
           </p>
-          <pre className="mt-4 overflow-x-auto font-mono text-[11px] leading-relaxed text-white/80">
+          <pre
+            className="mt-4 overflow-x-auto font-mono text-[11px] leading-relaxed text-white/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-paper"
+            tabIndex={0}
+            role="group"
+            aria-label="DFA state path"
+          >
 {`q0 → q1 → q4 → q5*
 q0 → q2 → q3*`}
           </pre>
@@ -196,10 +221,20 @@ q0 → q2 → q3*`}
           DFA transitions
         </p>
         <div className="mt-3 grid gap-2 font-mono text-[11px] leading-relaxed text-white/80">
-          <p className="overflow-x-auto whitespace-nowrap">
+          <p
+            className="overflow-x-auto whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-paper"
+            tabIndex={0}
+            role="group"
+            aria-label="DFA transition path through yes"
+          >
             q0 --y--&gt; q1 --e--&gt; q4 --s--&gt; q5 (accept)
           </p>
-          <p className="overflow-x-auto whitespace-nowrap">
+          <p
+            className="overflow-x-auto whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-paper"
+            tabIndex={0}
+            role="group"
+            aria-label="DFA transition path through no"
+          >
             q0 --n--&gt; q2 --o--&gt; q3 (accept)
           </p>
         </div>
@@ -278,14 +313,27 @@ function TokenizerFigure() {
       <div className="border-b border-white/10 px-4 py-3 font-mono text-[10px] uppercase tracking-[0.16em] text-white/60">
         Candidates from q0 for yes|no
       </div>
-      <div className="overflow-x-auto">
+      <div
+        className="overflow-x-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-paper"
+        role="group"
+        aria-label="Scrollable tokeniser candidate table"
+        tabIndex={0}
+      >
         <table className="w-full min-w-[620px] border-collapse text-left">
           <thead>
             <tr className="border-b border-white/10 font-mono text-[10px] uppercase tracking-[0.12em] text-white/60">
-              <th className="px-4 py-3 font-normal">Token</th>
-              <th className="px-4 py-3 font-normal">Decoded text</th>
-              <th className="px-4 py-3 font-normal">DFA walk</th>
-              <th className="px-4 py-3 font-normal">Result</th>
+              <th className="px-4 py-3 font-normal" scope="col">
+                Token
+              </th>
+              <th className="px-4 py-3 font-normal" scope="col">
+                Decoded text
+              </th>
+              <th className="px-4 py-3 font-normal" scope="col">
+                DFA walk
+              </th>
+              <th className="px-4 py-3 font-normal" scope="col">
+                Result
+              </th>
             </tr>
           </thead>
           <tbody className="font-mono text-xs">

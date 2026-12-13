@@ -123,7 +123,7 @@ export const sections: ArticleSection[] = [
           "**Decoder:** applies softmax with temperature over the masked logits.",
           "**Decoder:** samples one token ID and appends its decoded text to the output.",
           "**Constraint:** consumes the selected token and advances its state.",
-          "**Decoder:** passes the token back through the model and repeats until the constraint is complete, an EOS token is produced, or the token limit is reached.",
+          "**Decoder:** passes the token back through the model and repeats until the constraint is complete or the token limit is reached.",
         ],
       },
       {

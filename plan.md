@@ -310,7 +310,7 @@ A responsive, monochrome, article-first website with real article content and a 
 - Benchmark figures should be rechecked against the committed repository results during the final accuracy review.
 - The regex and JSON Schema support descriptions deliberately describe only the implemented subset.
 
-**Next phase:** Phase 2 — Interactive Constrained Decoding Walkthrough (not started).
+**Next phase:** Phase 2 — Interactive Constrained Decoding Walkthrough (completed).
 
 ---
 
@@ -354,7 +354,8 @@ Schema:
     "age": { "type": "integer" },
     "is_student": { "type": "boolean" }
   },
-  "required": ["name", "age", "is_student"]
+  "required": ["name", "age", "is_student"],
+  "additionalProperties": false
 }
 ```
 
@@ -377,7 +378,7 @@ Final illustrative output:
 5. **Probabilities are calculated** — Show softmax probabilities; masked tokens have zero probability.
 6. **A token is selected** — Show one valid token being appended to the output.
 7. **The constraint state updates** — Show the parser/automaton advancing by the token's full decoded text.
-8. **Generation continues** — Repeat until the example is complete and valid.
+8. **Generation completes** — Repeat until the example is complete and valid.
 
 ### Data model
 
@@ -521,7 +522,7 @@ Every control must work. Previous and reset must restore real earlier states, no
 - The walkthrough does not animate the remaining tokens between the opening brace and the final object.
 - Benchmark figures remain subject to the final accuracy review in Phase 4.
 
-**Next phase:** Phase 3 — Technical Article Presentation and Deeper Diagrams (not started).
+**Next phase:** Phase 3 — Technical Article Presentation and Deeper Diagrams (completed).
 
 ---
 
@@ -594,13 +595,13 @@ Strengthen the article's technical presentation with richer code examples, diagr
 
 - None identified for Phase 3.
 
-**Next phase:** Phase 4 — Polish and Quality (not started).
+**Next phase:** Phase 4 — Polish and Quality (completed).
 
 ---
 
 ## Phase 4 — Polish and Quality
 
-**Status:** Not started
+**Status:** Completed
 
 ### Purpose
 
@@ -614,18 +615,78 @@ Prepare the article for publication and review the whole experience end to end.
 - Metadata and social sharing review.
 - Final technical accuracy review of the article, benchmark numbers, and links.
 - Verify all external links.
-- Review the deployed build.
+- Review the production build locally.
 - Confirm the walkthrough remains usable on mobile.
 
 ### Acceptance criteria
 
-- [ ] No known blocking layout or interaction bugs.
-- [ ] The walkthrough remains usable on mobile.
-- [ ] Keyboard and reduced-motion behaviour are verified.
-- [ ] Metadata and links are correct.
-- [ ] Benchmark numbers match the committed repository results.
-- [ ] Production build succeeds.
-- [ ] The deployed site is publicly accessible.
+- [x] No known blocking layout or interaction bugs.
+- [x] The walkthrough remains usable on mobile.
+- [x] Keyboard and reduced-motion behaviour are verified.
+- [x] Metadata and links are correct.
+- [x] Benchmark numbers match the committed repository results.
+- [x] Production build succeeds.
+- [x] The production build is reviewed locally; public deployment awaits a host and URL.
+
+### Completion record
+
+**Completed:** 13 December 2026
+
+**Design and content decisions:**
+
+- Corrected the article so constrained generation stops on constraint completion or the token limit; EOS handling was not attributed to the constrained loop.
+- Added `additionalProperties: false` to the walkthrough schema so step 7's statement about permitted property names matches the schema.
+- Renamed step 8 from “Generation continues” to “Generation completes”.
+- Raised low-contrast muted text to meet WCAG AA contrast at normal text sizes.
+- Added keyboard focus and scroll access to horizontally scrollable code samples, data tables, and diagram tables on narrow screens.
+- Added explicit column scopes to the two diagram tables.
+- Updated `README.md` to describe the finished site rather than a phase in progress.
+- No canonical URL or social image was added because no final deployment URL or suitable image was supplied. The available Open Graph and Twitter title/description metadata is correct. “TCD project” remains the project attribution already used by the article; no invented individual author or publication date was added.
+
+**Files created:**
+
+- None.
+
+**Files modified:**
+
+- `README.md`
+- `plan.md`
+- `src/content/article.ts`
+- `src/content/walkthrough.ts`
+- `src/components/article/article-body.tsx`
+- `src/components/article/article-figure.tsx`
+- `src/components/walkthrough.tsx`
+- `src/components/walkthrough/walkthrough-candidates.tsx`
+- `src/components/walkthrough/walkthrough-controls.tsx`
+
+**Files removed:**
+
+- None.
+
+**Verification:**
+
+- `npm run lint` — passed.
+- `npm run typecheck` — passed.
+- `npm run build` — passed. The homepage remains prerendered as static content.
+- Production server served the page with HTTP 200.
+- Browser checks at 1440, 1024, 820, 768, 390, and 320 pixels found no page-level horizontal overflow, console errors, page errors, or failed requests.
+- Every horizontally scrollable region on narrow screens was keyboard-focusable and scrolled with arrow keys.
+- Computed contrast checks found no failures at desktop, tablet, or mobile widths, including every walkthrough step and the open mobile navigation.
+- The mobile navigation opened with `aria-expanded` state, moved focus to the first menu link on Tab, closed with Escape while returning focus to its trigger, closed after link activation, and did not overflow.
+- Walkthrough previous, next, reset, replay, timeline jump, autoplay pause, and final-step behaviour passed. The final output parsed as valid JSON with all three required properties.
+- Reduced-motion mode reported near-zero transition and animation durations and automatic scrolling.
+- All internal anchors resolved and no duplicate IDs were present.
+- The five external links returned HTTP 200.
+- The published benchmark analyzer reported 75 observations: normal `7/25` schema-valid, retry `10/25`, constrained `19/25`; fence-stripped sensitivity was `23/25`, `24/25`, and `19/25` respectively. These match the article.
+- Initial production load used no external network origins and no image assets beyond the SVG icon. Fonts, CSS, and JavaScript were served with long-lived immutable caching; the HTML response carried `s-maxage=31536000`.
+
+**Known issues:**
+
+- The walkthrough shows the first-token decision and then the completed object; it does not animate intermediate tokens.
+- The benchmark remains a small exploratory CPU experiment with one model and five tasks.
+- Public deployment, the final canonical URL, and a social preview image remain outside this repository until a host and image are selected.
+
+**Next phase:** None. The planned phases are complete.
 
 ---
 

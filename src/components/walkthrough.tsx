@@ -158,7 +158,12 @@ export function Walkthrough() {
                 <p className="font-mono text-[9px] uppercase tracking-[0.14em] text-white/50">
                   Schema
                 </p>
-                <pre className="mt-2 overflow-x-auto font-mono text-[10.5px] leading-relaxed text-white/65">
+                <pre
+                  className="mt-2 overflow-x-auto font-mono text-[10.5px] leading-relaxed text-white/65 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-paper"
+                  tabIndex={0}
+                  role="group"
+                  aria-label="Example JSON schema"
+                >
                   {walkthroughSchema}
                 </pre>
               </div>
@@ -176,7 +181,7 @@ export function Walkthrough() {
                   {currentStep.output ? (
                     currentStep.output
                   ) : (
-                    <span className="text-white/40">[empty]</span>
+                    <span className="text-white/55">[empty]</span>
                   )}
                   {currentStep.phase === "complete" ? null : (
                     <span

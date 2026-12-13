@@ -44,7 +44,8 @@ export const walkthroughSchema = `{
     "age": { "type": "integer" },
     "is_student": { "type": "boolean" }
   },
-  "required": ["name", "age", "is_student"]
+  "required": ["name", "age", "is_student"],
+  "additionalProperties": false
 }`;
 
 export const walkthroughFinalOutput = `{
@@ -204,7 +205,7 @@ export const walkthroughSteps: WalkthroughStep[] = [
   {
     id: "complete",
     number: "08",
-    title: "Generation continues",
+    title: "Generation completes",
     phase: "complete",
     narration:
       "The loop repeats for every remaining token until the object closes. The result is valid against this schema, but local validity alone does not guarantee that every prefix can always reach a complete answer.",

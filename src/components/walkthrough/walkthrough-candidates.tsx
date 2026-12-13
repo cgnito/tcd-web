@@ -109,7 +109,7 @@ export function WalkthroughCandidates({ step }: WalkthroughCandidatesProps) {
         {step.candidates.map((candidate) => {
           const isSelected = candidate.token === step.selectedToken;
           const showStatus = reveal.validity || isSelected;
-          const labelTone = isSelected ? "text-graphite/60" : "text-white/50";
+          const labelTone = isSelected ? "text-graphite/70" : "text-white/50";
 
           return (
             <div
@@ -118,7 +118,7 @@ export function WalkthroughCandidates({ step }: WalkthroughCandidatesProps) {
                 isSelected
                   ? "bg-paper text-graphite"
                   : reveal.validity && !candidate.valid
-                    ? "text-white/45"
+                    ? "text-white/55"
                     : "text-paper"
               }`}
             >
@@ -214,7 +214,7 @@ export function WalkthroughCandidates({ step }: WalkthroughCandidatesProps) {
                     isSelected
                       ? "bg-paper text-graphite"
                       : reveal.validity && !candidate.valid
-                        ? "text-white/45"
+                        ? "text-white/55"
                         : "text-paper"
                   }`}
                 >

@@ -89,7 +89,7 @@ export function WalkthroughTimeline({
     <div className="border-t border-white/15 px-4 py-5 sm:px-6">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <p className="eyebrow text-white/60">Sequence</p>
-        <p className="font-mono text-[9px] uppercase tracking-[0.12em] text-white/40">
+        <p className="font-mono text-[9px] uppercase tracking-[0.12em] text-white/55">
           Jump to any step
         </p>
       </div>
@@ -110,7 +110,7 @@ export function WalkthroughTimeline({
                     ? "border-paper bg-paper text-graphite"
                     : isComplete
                       ? "border-white/35 text-white/70 hover:border-white/60 hover:text-paper"
-                      : "border-white/15 text-white/45 hover:border-white/40 hover:text-white/75"
+                      : "border-white/15 text-white/55 hover:border-white/40 hover:text-white/75"
                 }`}
               >
                 <span className="font-mono text-[9px] tracking-[0.12em]">
@@ -118,7 +118,7 @@ export function WalkthroughTimeline({
                 </span>
                 <span className="mt-2 text-xs leading-snug">{step.title}</span>
                 {isCurrent ? (
-                  <span className="mt-auto pt-2 font-mono text-[8px] uppercase tracking-[0.12em] text-graphite/60">
+                  <span className="mt-auto pt-2 font-mono text-[8px] uppercase tracking-[0.12em] text-graphite/70">
                     Current
                   </span>
                 ) : null}

@@ -7,11 +7,19 @@ The site explains why structured generation is difficult, how constrained
 decoding works, how TCD implements regex and JSON Schema constraints, and what
 the project's exploratory benchmark does and does not show.
 
-The current phase implements the central interactive walkthrough. It steps
-through an authored first-token decision, showing candidate logits, constraint
-validation, masking, softmax, selection, and the completed JSON object. The
-walkthrough supports playback, manual stepping, timeline jumps, keyboard use,
-and reduced-motion preferences.
+The article is paired with an interactive walkthrough that steps through an
+authored first-token decision, showing candidate logits, constraint validation,
+masking, softmax, selection, and the completed JSON object. The walkthrough
+supports playback, manual stepping, timeline jumps, keyboard use, and
+reduced-motion preferences.
+
+The site is static: it needs no backend, database, or environment variables.
+Article copy lives in `src/content/article.ts`; walkthrough copy and candidate
+data live in `src/content/walkthrough.ts`.
+
+## Requirements
+
+Node.js 20.9 or later.
 
 ## Development
 
