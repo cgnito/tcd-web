@@ -7,6 +7,13 @@ export type ArticleFigureVariant =
   | "parser"
   | "tokenizer";
 
+export type ArticleProjectLink = {
+  label: string;
+  href: string;
+  description: string;
+  meta: string;
+};
+
 export type ArticleBlock =
   | { kind: "paragraph"; text: string }
   | { kind: "subheading"; text: string }
@@ -14,6 +21,7 @@ export type ArticleBlock =
   | { kind: "code"; language: string; code: string; caption?: string }
   | { kind: "figure"; variant: ArticleFigureVariant; caption: string }
   | { kind: "note"; label: string; text: string }
+  | { kind: "project-links"; links: ArticleProjectLink[] }
   | {
       kind: "table";
       caption?: string;
@@ -362,65 +370,34 @@ if not text:
     blocks: [
       {
         kind: "paragraph",
-        text: "The part I underestimated was not the masking. Masking is a few lines of code. The hard part is deciding whether a candidate token is legal without corrupting the current state when it is not.",
-      },
-      {
-        kind: "subheading",
-        text: "Query and commit",
+        text: "Building TCD changed how I think about structured generation. A JSON Schema is not only a validator at the end of the pipeline; it can become a state machine that the decoder walks alongside the model. The tokenizer is not an implementation detail; it determines what a single generation step actually means. And logit masking is only one line of code once the constraint can answer the hard question.",
       },
       {
         kind: "paragraph",
-        text: "The clean abstraction turned out to be query and commit. A constraint needs to answer a question about a candidate token without committing to it, and then commit exactly once after the decoder selects it. Once I separated those two operations, the rest of the generation loop became much easier to reason about.",
+        text: "The hardest part was not the masking. It was deciding whether a candidate token could be consumed from the current state without changing that state. TCD uses a query-and-commit pattern: validate on a copy, then commit exactly once after the decoder has selected the token.",
       },
       {
         kind: "paragraph",
-        text: "My first version cloned parser state with `copy.deepcopy` for every candidate. It was simple and correct, but expensive. The implementation now uses a handwritten `_clone()` for parser state. The check still runs on a copy, so a rejected candidate cannot mutate the real state, but the copy is cheaper to create.",
+        text: "Even with that pattern, practical details kept surfacing. These were the ones that mattered most:",
       },
       {
-        kind: "code",
-        language: "python",
-        code: `clone = object.__new__(JsonParserState)
-clone._schema = self._schema
-clone._stack = []
-for frame in self._stack:
-    copied = dict(frame)
-    if "seen" in copied:
-        copied["seen"] = set(copied["seen"])
-    clone._stack.append(copied)`,
-        caption:
-          "Excerpt from `JsonParserState._clone` in `json_parser/state.py`. Schema nodes are immutable and shared; only the mutable stack frames and `seen` sets are copied.",
+        kind: "list",
+        items: [
+          "**Multi-character tokens:** a single token can cover several grammar transitions, so every character in its decoded text has to be checked.",
+          "**Vocabulary size:** indexing more than 150,000 tokens and decoding each entry is real setup work, not a rounding error.",
+          "**Non-mutating validation:** a rejected candidate must not leave the parser half-updated.",
+          "**State copies:** cloning parser state for every candidate is correct but expensive; TCD uses a handwritten clone for the mutable frames.",
+          "**Special tokens:** multiple EOS IDs and other special entries have to be excluded before token text is considered.",
+          "**Overhead:** constraint setup and checking need to be measured separately from model latency.",
+        ],
       },
       {
         kind: "paragraph",
-        text: "Binding is not free either. `TokenIndex` walks the vocabulary, decodes each non-special ID, and groups the result by first character. In the benchmark, a new constraint was created for every call, so that work was repeated. The decoder's optional metrics record it separately as `bind_time_s`, rather than folding it into the sampling loop.",
-      },
-      {
-        kind: "subheading",
-        text: "Partial prefixes",
+        text: "If I continued, I would focus on completion-aware decoding: pruning prefixes that cannot reach a valid completion, rather than only rejecting the next illegal token. That would make cases where a locally valid prefix leads to a dead end much less likely. I would also cache the token index, add prefix pruning for enums, keys, and length bounds, expand the JSON Schema and regex subsets, improve parser-state management, and run a larger benchmark across more models and tasks.",
       },
       {
         kind: "paragraph",
-        text: "Handling partial JSON prefixes was most of the work. The parser is rarely at a clean boundary. It might have read a key but not its colon, part of a string, a negative sign, or the first digit of an integer. Every one of those intermediate states has to answer the same question: which next characters are legal?",
-      },
-      {
-        kind: "paragraph",
-        text: "Object keys were the sharpest version of this. When additional properties are disallowed, the parser cannot wait until a key is complete to reject it. It checks the key prefix against the declared, unused property names after every character. A prefix that matches nothing is invalid immediately; a prefix that matches something may still be legal as the key grows.",
-      },
-      {
-        kind: "paragraph",
-        text: "Strings have a useful fast path. While an ordinary string value is open, a candidate containing no quote, backslash, or control character can only append to the buffer, so the parser can accept it without cloning. Object keys are excluded from that shortcut because their prefixes still need to be checked.",
-      },
-      {
-        kind: "subheading",
-        text: "Where the abstraction leaks",
-      },
-      {
-        kind: "paragraph",
-        text: "Tokenisation is where the abstraction leaks. It is tempting to think of constrained decoding as a character-level problem with a token-shaped wrapper. But the wrapper is part of the problem. The tokenizer determines what text a candidate actually represents, and the constraint has to treat the entire piece as one step.",
-      },
-      {
-        kind: "paragraph",
-        text: "I also came away with a clearer sense of what a local validity check does and does not guarantee. It can keep generation inside the grammar at every step. It cannot promise that every locally legal choice will eventually reach a complete valid output. Those are different properties, and conflating them makes constrained decoding sound more powerful than it is.",
+        text: "TCD is not production-ready, and I would not present it as a replacement for established libraries. It is a small system for seeing the mechanics: the model's distribution, the tokenizer's text, and the constraint's state moving together one token at a time. Building it gave me a much more concrete understanding of where the control actually lives, and where it stops.",
       },
     ],
   },
@@ -514,10 +491,52 @@ for frame in self._stack:
       },
       {
         kind: "paragraph",
-        text: "TCD is small, but that is what makes it useful as a learning tool. It makes the negotiation visible. The source is available on GitHub at [" +
-          siteConfig.githubUrl.replace("https://", "") +
-          "](" +
-          siteConfig.githubUrl +
+        text: "TCD is small, but that is what makes it useful as a learning tool. It makes the negotiation visible, and it makes the limits of a local constraint check concrete.",
+      },
+    ],
+  },
+  {
+    id: "explore",
+    number: "10",
+    title: "Explore the project",
+    blocks: [
+      {
+        kind: "paragraph",
+        text: "The repository contains the decoder, the constraint implementations, runnable examples, and the benchmark tooling. The results below are the committed outputs from the experiment described above, not new measurements.",
+      },
+      {
+        kind: "project-links",
+        links: [
+          {
+            label: "Source code",
+            href: siteConfig.githubUrl,
+            description: "The Python implementation, tests, examples, and docs.",
+            meta: "GitHub",
+          },
+          {
+            label: "Release",
+            href: siteConfig.releaseUrl,
+            description: "Versioned releases and release notes.",
+            meta: "GitHub",
+          },
+          {
+            label: "Benchmark methodology",
+            href: siteConfig.benchmarkDocsUrl,
+            description: "Tasks, prompts, validation rules, and measurement details.",
+            meta: "Docs",
+          },
+          {
+            label: "Raw benchmark results",
+            href: siteConfig.benchmarkResultsUrl,
+            description: "Committed model outputs and analyzer results.",
+            meta: "Data",
+          },
+        ],
+      },
+      {
+        kind: "paragraph",
+        text: "Outside the repository, I write about software, systems, and AI on [X (@ayoseed)](" +
+          siteConfig.author.xUrl +
           ").",
       },
     ],

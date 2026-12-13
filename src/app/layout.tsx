@@ -27,12 +27,18 @@ export const metadata: Metadata = {
   },
   description: siteConfig.description,
   applicationName: siteConfig.name,
-  authors: [{ name: "TCD project" }],
+  authors: [
+    { name: siteConfig.author.name, url: siteConfig.author.githubUrl },
+  ],
   openGraph: {
     title: siteConfig.title,
     description: siteConfig.description,
     siteName: siteConfig.name,
     type: "article",
+    authors: [siteConfig.author.name],
+  },
+  twitter: {
+    creator: "@ayoseed",
   },
 };
 

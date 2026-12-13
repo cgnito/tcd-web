@@ -5,8 +5,18 @@ export const siteConfig = {
   description:
     "A first-principles look at how language models can be guided to produce structured output, one token at a time.",
   githubUrl: "https://github.com/cgnito/tcd",
+  releaseUrl: "https://github.com/cgnito/tcd/releases",
   benchmarkDocsUrl: "https://github.com/cgnito/tcd/blob/main/docs/benchmarking.md",
   benchmarkResultsUrl: "https://github.com/cgnito/tcd/tree/main/benchmark/results",
+  author: {
+    name: "Abdulrahmon Adebayo",
+    preferredName: "Ayo",
+    displayName: "Abdulrahmon Adebayo (Ayo)",
+    description: "I build things around software, systems, and AI.",
+    githubUrl: "https://github.com/cgnito",
+    xUrl: "https://x.com/ayoseed",
+    linkedinUrl: "https://www.linkedin.com/in/ayoseed/",
+  },
 } as const;
 
 export const navigation = [

@@ -1,4 +1,5 @@
 import { ArticleFigure } from "@/components/article/article-figure";
+import { AuthorNote } from "@/components/article/author-note";
 import { InlineText } from "@/components/article/inline-text";
 import { Container } from "@/components/ui/container";
 import {
@@ -82,6 +83,42 @@ function ArticleBlockView({ block }: { block: ArticleBlock }) {
             <InlineText text={block.text} />
           </p>
         </aside>
+      );
+
+    case "project-links":
+      return (
+        <nav aria-label="TCD project links" className="my-8 border-t border-ink/20">
+          {block.links.map((link, index) => (
+            <a
+              key={link.href}
+              href={link.href}
+              target="_blank"
+              rel="noreferrer"
+              className="group grid gap-3 border-b border-ink/15 py-5 transition-colors hover:bg-ink hover:text-paper focus-visible:bg-ink focus-visible:text-paper focus-visible:outline-paper sm:grid-cols-[2rem_minmax(0,1fr)_auto] sm:items-start sm:gap-4"
+            >
+              <span className="font-mono text-[10px] tracking-[0.12em] text-ash transition-colors group-hover:text-white/55 group-focus-visible:text-white/55">
+                {String(index + 1).padStart(2, "0")}
+              </span>
+              <span>
+                <span className="block text-[1.0625rem] font-medium leading-snug">
+                  {link.label}
+                </span>
+                <span className="mt-1 block text-sm leading-relaxed text-ash transition-colors group-hover:text-white/70 group-focus-visible:text-white/70">
+                  {link.description}
+                </span>
+              </span>
+              <span className="font-mono text-[9px] uppercase tracking-[0.12em] text-ash transition-colors group-hover:text-white/70 group-focus-visible:text-white/70 sm:pt-1">
+                {link.meta}
+                <span
+                  aria-hidden="true"
+                  className="ml-2 inline-block text-xs transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+                >
+                  ↗
+                </span>
+              </span>
+            </a>
+          ))}
+        </nav>
       );
 
     case "table":
@@ -223,6 +260,7 @@ export function ArticleBody() {
             {sections.map((section) => (
               <ArticleSectionView key={section.id} section={section} />
             ))}
+            <AuthorNote />
           </div>
         </div>
       </div>

@@ -136,9 +136,9 @@ The palette is exposed through Tailwind theme tokens in `src/app/globals.css`.
 ### Page order
 
 1. Site header with TCD wordmark, minimal navigation, and GitHub link.
-2. Article header with title, description, project metadata, source links, and introduction.
-3. Interactive constrained decoding walkthrough.
-4. Article body with nine sections:
+2. Article header with title, author byline, description, project metadata, source links, and introduction.
+3. Interactive constrained decoding walkthrough with four continuous token cycles.
+4. Article body with ten sections:
 
    1. Why I built TCD.
    2. What is constrained decoding?
@@ -149,8 +149,10 @@ The palette is exposed through Tailwind theme tokens in `src/app/globals.css`.
    7. Limitations.
    8. Experiments and benchmarks.
    9. Conclusion.
+   10. Explore the project.
 
-5. Site footer with project and benchmark links.
+5. Personal author note with GitHub, X, and LinkedIn links.
+6. Site footer with project and benchmark links.
 
 ### Content source
 
@@ -176,14 +178,15 @@ The walkthrough storyboard, candidate scores, and deterministic states live in `
 src/
 ├── app/                  # App Router entry points, metadata, global styles
 ├── components/
-│   ├── article/          # Article header, body, figures, inline formatting
+│   ├── article/          # Article header, body, author note, figures, formatting
 │   ├── ui/               # Shared layout primitives
 │   ├── site-header.tsx
 │   ├── mobile-nav.tsx
 │   ├── site-footer.tsx
 │   ├── walkthrough/
 │   │   ├── walkthrough-candidates.tsx
-│   │   └── walkthrough-controls.tsx
+│   │   ├── walkthrough-controls.tsx
+│   │   └── walkthrough-scene.tsx
 │   └── walkthrough.tsx
 ├── content/              # Article copy and walkthrough data
 └── lib/                  # Site configuration and navigation
@@ -685,6 +688,115 @@ Prepare the article for publication and review the whole experience end to end.
 - The walkthrough shows the first-token decision and then the completed object; it does not animate intermediate tokens.
 - The benchmark remains a small exploratory CPU experiment with one model and five tasks.
 - Public deployment, the final canonical URL, and a social preview image remain outside this repository until a host and image are selected.
+
+**Next phase:** Phase 5 — Author identity and continuous walkthrough (completed).
+
+---
+
+## Phase 5 — Author Identity and Continuous Walkthrough
+
+**Status:** Completed
+
+### Purpose
+
+Complete the publication details and turn the walkthrough from a first-token
+demonstration into a continuous, multi-cycle explanation of the decoding loop.
+
+### Work
+
+- Replace the lessons section with the supplied first-person reflection.
+- Add Abdulrahmon Adebayo (Ayo) as the article author, with a byline, author note,
+  and GitHub, X, and LinkedIn links.
+- Add a distinct `Explore the project` section with source, release, benchmark
+  methodology, raw results, and personal X links.
+- Rebuild the walkthrough around four authored token decisions that produce
+  `{"ok": true}`.
+- Keep the prompt, schema, generated output, candidates, and parser state visible
+  across all cycles.
+- Add a scrub timeline, four cycle markers, continuous playback, and per-phase
+  reveal animations.
+- Explain the constrained stopping condition and the token-limit/error cases.
+
+### Acceptance criteria
+
+- [x] The article byline and bottom author section are present and accurate.
+- [x] The lessons copy covers the supplied reflection and future work.
+- [x] The Explore section is the final article section and includes all required links.
+- [x] The walkthrough runs through all four token cycles continuously.
+- [x] Timeline scrubbing, cycle markers, playback, stepping, and reset work.
+- [x] Every displayed state remains internally consistent and labelled illustrative.
+- [x] The monochrome editorial design, responsive layout, keyboard access, and
+  reduced-motion behaviour are preserved.
+- [x] Lint, typecheck, and production build pass.
+
+### Completion record
+
+**Completed:** 13 December 2026
+
+**Design and content decisions:**
+
+- The walkthrough now uses 26 authored beats: setup, six phases for each of four
+  token decisions, and a completion state. The phase order is predict, check,
+  mask, softmax, select, and advance.
+- The selected token sequence is `{"ok"`, `:`, ` true`, and `}`. The generated
+  output is shown compactly as `{"ok": true}`.
+- Candidate probabilities are computed with softmax over the valid logits only.
+  Invalid candidates keep a masked logit of `-∞` and probability zero.
+- The parser state is displayed before consumption during selection and after
+  consumption during advancement.
+- The completion state states that the constrained loop stops when
+  `constraint.is_complete()` is true, without waiting for EOS, and distinguishes
+  that from `max_tokens` truncation and the empty-valid-token `ValueError`.
+- The author name and social links are site configuration data. No photo,
+  biography, job title, company, or publication date was invented.
+- The Explore section uses a monochrome link index rather than a generic call to
+  action, keeping the article ending editorial.
+- No new dependencies were added.
+
+**Files created:**
+
+- `src/components/article/author-note.tsx`
+- `src/components/walkthrough/walkthrough-scene.tsx`
+
+**Files modified:**
+
+- `README.md`
+- `plan.md`
+- `src/app/globals.css`
+- `src/app/layout.tsx`
+- `src/components/article/article-body.tsx`
+- `src/components/article/article-header.tsx`
+- `src/components/walkthrough.tsx`
+- `src/components/walkthrough/walkthrough-candidates.tsx`
+- `src/components/walkthrough/walkthrough-controls.tsx`
+- `src/content/article.ts`
+- `src/content/walkthrough.ts`
+- `src/lib/site.ts`
+
+**Files removed:**
+
+- None.
+
+**Verification:**
+
+- `npm run lint` — passed.
+- `npm run typecheck` — passed.
+- `npm run build` — passed. The homepage remains prerendered as static content.
+- Browser checks at 1440, 820, 390, and 320 pixels found no page-level horizontal
+  overflow, console errors, or page errors.
+- Playback, pause, previous, next, reset, timeline scrub, and cycle markers were
+  exercised. The final output parsed as `{"ok": true}`.
+- The walkthrough label, author byline, author section, and Explore links were
+  present in the rendered page.
+- Reduced-motion behaviour and contrast were rechecked.
+
+**Known issues:**
+
+- The walkthrough remains an authored simulation; it does not call a model.
+- The benchmark remains a small exploratory CPU experiment with one model and
+  five tasks.
+- Public deployment, the final canonical URL, and a social preview image remain
+  outside this repository until a host and image are selected.
 
 **Next phase:** None. The planned phases are complete.
 

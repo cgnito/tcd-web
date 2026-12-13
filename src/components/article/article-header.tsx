@@ -25,7 +25,19 @@ export function ArticleHeader() {
             {article.title}
           </h1>
 
-          <p className="mt-7 max-w-[700px] text-lg leading-relaxed text-ash sm:text-xl">
+          <div className="mt-6 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-ash">
+              Written by
+            </span>
+            <a
+              href="#author"
+              className="text-sm font-medium text-ink underline decoration-ink/30 decoration-1 underline-offset-4 transition-colors hover:decoration-ink"
+            >
+              {siteConfig.author.displayName}
+            </a>
+          </div>
+
+          <p className="mt-5 max-w-[700px] text-lg leading-relaxed text-ash sm:text-xl">
             {article.description}
           </p>
 

@@ -34,7 +34,7 @@ const stageLabels: Record<WalkthroughPhase, string> = {
   probability: "softmax",
   select: "selection",
   advance: "state advanced",
-  complete: "complete",
+  complete: "constraint complete",
 };
 
 function getReveal(phase: WalkthroughPhase): Reveal {
@@ -44,7 +44,7 @@ function getReveal(phase: WalkthroughPhase): Reveal {
     validity: rank >= 2,
     mask: rank >= 3,
     probability: rank >= 4,
-    selection: rank >= 5 && rank < 7,
+    selection: rank >= 5 && rank <= 6,
   };
 }
 
@@ -72,18 +72,26 @@ function getStatus(
   return reveal.selection ? "allowed" : "valid";
 }
 
+function getBarClasses(isSelected: boolean) {
+  return {
+    track: isSelected ? "bg-graphite/15" : "bg-white/15",
+    fill: isSelected ? "bg-graphite" : "bg-paper",
+  };
+}
+
 export function WalkthroughCandidates({ step }: WalkthroughCandidatesProps) {
   const reveal = getReveal(step.phase);
 
   if (step.phase === "complete") {
     return (
       <div className="mt-4 border border-white/10 bg-black/25 p-4">
-        <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-white/50">
-          Generation complete
+        <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-white/55">
+          No further token decisions
         </p>
-        <p className="mt-2 text-sm leading-relaxed text-white/70">
-          The object is closed and all required properties are present. No
-          further token decision is needed for this example.
+        <p className="mt-3 text-sm leading-relaxed text-white/70">
+          The final token completed the constraint, so there is no next
+          candidate set. The loop stops on completion rather than waiting for
+          EOS.
         </p>
       </div>
     );
@@ -92,12 +100,12 @@ export function WalkthroughCandidates({ step }: WalkthroughCandidatesProps) {
   if (step.candidates.length === 0) {
     return (
       <div className="mt-4 border border-white/10 bg-black/25 p-4">
-        <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-white/50">
+        <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-white/55">
           Awaiting prediction
         </p>
-        <p className="mt-2 text-sm leading-relaxed text-white/70">
-          Candidate tokens will appear after the model produces its first set of
-          logits.
+        <p className="mt-3 text-sm leading-relaxed text-white/70">
+          Candidate tokens will appear when the first generation step begins.
+          The prompt and schema are already fixed.
         </p>
       </div>
     );
@@ -109,29 +117,36 @@ export function WalkthroughCandidates({ step }: WalkthroughCandidatesProps) {
         {step.candidates.map((candidate) => {
           const isSelected = candidate.token === step.selectedToken;
           const showStatus = reveal.validity || isSelected;
-          const labelTone = isSelected ? "text-graphite/70" : "text-white/50";
+          const labelTone = isSelected ? "text-graphite/70" : "text-white/55";
+          const bar = getBarClasses(isSelected);
 
           return (
             <div
               key={candidate.token}
-              className={`p-3 ${
+              className={`p-3 transition-colors duration-300 ${
                 isSelected
                   ? "bg-paper text-graphite"
                   : reveal.validity && !candidate.valid
-                    ? "text-white/55"
+                    ? "text-white/60"
                     : "text-paper"
               }`}
             >
               <div className="flex items-baseline justify-between gap-3">
-                <span className="font-mono text-xs">{candidate.token}</span>
+                <span className="whitespace-pre font-mono text-xs">
+                  {candidate.token}
+                </span>
                 {showStatus ? (
                   <span className="font-mono text-[9px] uppercase tracking-[0.12em]">
                     {getStatus(candidate, step, reveal)}
                   </span>
-                ) : null}
+                ) : (
+                  <span className="font-mono text-[9px] uppercase tracking-[0.12em] text-white/55">
+                    raw
+                  </span>
+                )}
               </div>
               <div
-                className={`mt-2 grid gap-2 font-mono text-[10px] ${
+                className={`mt-3 grid gap-3 font-mono text-[10px] ${
                   reveal.probability
                     ? "grid-cols-3"
                     : reveal.mask
@@ -154,7 +169,15 @@ export function WalkthroughCandidates({ step }: WalkthroughCandidatesProps) {
                     >
                       After mask
                     </span>
-                    {formatLogit(candidate.maskedLogit)}
+                    <span
+                      className={
+                        candidate.valid
+                          ? undefined
+                          : "line-through decoration-white/40"
+                      }
+                    >
+                      {formatLogit(candidate.maskedLogit)}
+                    </span>
                   </div>
                 ) : null}
                 {reveal.probability ? (
@@ -168,18 +191,30 @@ export function WalkthroughCandidates({ step }: WalkthroughCandidatesProps) {
                   </div>
                 ) : null}
               </div>
+              {reveal.probability ? (
+                <div
+                  aria-hidden="true"
+                  className={`mt-2 h-1 w-full overflow-hidden ${bar.track}`}
+                >
+                  <span
+                    className={`block h-full transition-[width] duration-700 ease-out ${bar.fill}`}
+                    style={{ width: `${candidate.probability * 100}%` }}
+                  />
+                </div>
+              ) : null}
             </div>
           );
         })}
       </div>
 
       <div className="mt-4 hidden overflow-x-auto border border-white/10 sm:block">
-        <table className="w-full min-w-[390px] border-collapse text-left">
+        <table className="w-full min-w-[410px] border-collapse text-left">
           <caption className="sr-only">
-            Illustrative next-token candidates for step {step.number}
+            Illustrative next-token candidates for cycle {step.cycleIndex},{" "}
+            {step.title.toLowerCase()}
           </caption>
           <thead>
-            <tr className="border-b border-white/10 font-mono text-[9px] uppercase tracking-[0.12em] text-white/50">
+            <tr className="border-b border-white/10 font-mono text-[9px] uppercase tracking-[0.12em] text-white/55">
               <th className="px-3 py-2.5 font-normal" scope="col">
                 Token
               </th>
@@ -206,19 +241,22 @@ export function WalkthroughCandidates({ step }: WalkthroughCandidatesProps) {
           <tbody className="font-mono text-[11px]">
             {step.candidates.map((candidate) => {
               const isSelected = candidate.token === step.selectedToken;
+              const bar = getBarClasses(isSelected);
 
               return (
                 <tr
                   key={candidate.token}
-                  className={`border-b border-white/10 last:border-b-0 ${
+                  className={`border-b border-white/10 transition-colors duration-300 last:border-b-0 ${
                     isSelected
                       ? "bg-paper text-graphite"
                       : reveal.validity && !candidate.valid
-                        ? "text-white/55"
+                        ? "text-white/60"
                         : "text-paper"
                   }`}
                 >
-                  <td className="px-3 py-2.5">{candidate.token}</td>
+                  <td className="whitespace-pre px-3 py-2.5">
+                    {candidate.token}
+                  </td>
                   <td className="px-3 py-2.5 text-right">
                     {formatLogit(candidate.logit)}
                   </td>
@@ -228,13 +266,30 @@ export function WalkthroughCandidates({ step }: WalkthroughCandidatesProps) {
                     </td>
                   ) : null}
                   {reveal.mask ? (
-                    <td className="px-3 py-2.5 text-right">
+                    <td
+                      className={`px-3 py-2.5 text-right ${
+                        candidate.valid
+                          ? ""
+                          : "line-through decoration-white/40"
+                      }`}
+                    >
                       {formatLogit(candidate.maskedLogit)}
                     </td>
                   ) : null}
                   {reveal.probability ? (
-                    <td className="px-3 py-2.5 text-right">
-                      {formatProbability(candidate.probability)}
+                    <td className="px-3 py-2.5">
+                      <div className="flex items-center justify-end gap-2">
+                        <span>{formatProbability(candidate.probability)}</span>
+                        <span
+                          aria-hidden="true"
+                          className={`hidden h-1 w-14 overflow-hidden lg:block ${bar.track}`}
+                        >
+                          <span
+                            className={`block h-full transition-[width] duration-700 ease-out ${bar.fill}`}
+                            style={{ width: `${candidate.probability * 100}%` }}
+                          />
+                        </span>
+                      </div>
                     </td>
                   ) : null}
                 </tr>
@@ -244,9 +299,9 @@ export function WalkthroughCandidates({ step }: WalkthroughCandidatesProps) {
         </table>
       </div>
 
-      <p className="mt-3 font-mono text-[9px] leading-relaxed text-white/50">
-        Illustrative candidate subset. The quoted blank is one whitespace token.
-        A masked logit is shown as −∞.
+      <p className="mt-3 font-mono text-[9px] leading-relaxed text-white/55">
+        Illustrative candidate subset. Decoded text preserves leading spaces. A
+        masked logit is shown as −∞.
       </p>
     </>
   );

@@ -4,26 +4,51 @@ import { useEffect, useState } from "react";
 
 import { Container } from "@/components/ui/container";
 import {
-  getWalkthroughStageLabel,
-  WalkthroughCandidates,
-} from "@/components/walkthrough/walkthrough-candidates";
-import {
   WalkthroughControls,
   WalkthroughTimeline,
 } from "@/components/walkthrough/walkthrough-controls";
+import { WalkthroughScene } from "@/components/walkthrough/walkthrough-scene";
 import {
-  walkthroughPrompt,
-  walkthroughSchema,
+  walkthroughCycles,
   walkthroughSteps,
+  type WalkthroughPhase,
 } from "@/content/walkthrough";
 
-const autoplayDelay = 3200;
 const lastIndex = walkthroughSteps.length - 1;
+
+const phaseDelays: Record<WalkthroughPhase, number> = {
+  task: 2200,
+  predict: 1600,
+  check: 1900,
+  mask: 2000,
+  probability: 2200,
+  select: 1700,
+  advance: 2100,
+  complete: 2600,
+};
+
+function getFocusLabel(stepIndex: number) {
+  const step = walkthroughSteps[stepIndex];
+
+  if (step.phase === "task") {
+    return "Setup";
+  }
+
+  if (step.phase === "complete") {
+    return "Complete";
+  }
+
+  return `Cycle ${step.cycleIndex} / ${walkthroughCycles.length} · ${step.title}`;
+}
 
 export function Walkthrough() {
   const [stepIndex, setStepIndex] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
   const currentStep = walkthroughSteps[stepIndex];
+  const liveStepLabel =
+    currentStep.phase === "task" || currentStep.phase === "complete"
+      ? currentStep.title
+      : `Cycle ${currentStep.cycleIndex} of ${walkthroughCycles.length}, ${currentStep.title}`;
 
   useEffect(() => {
     if (!isPlaying || stepIndex >= lastIndex) {
@@ -38,7 +63,7 @@ export function Walkthrough() {
       }
 
       setStepIndex((index) => index + 1);
-    }, autoplayDelay);
+    }, phaseDelays[walkthroughSteps[stepIndex].phase]);
 
     return () => window.clearTimeout(timer);
   }, [isPlaying, stepIndex]);
@@ -99,26 +124,21 @@ export function Walkthrough() {
             </h2>
           </div>
           <p className="shrink-0 font-mono text-[10px] uppercase tracking-[0.14em] text-white/60">
-            {currentStep.number} / {walkthroughSteps.length} · {currentStep.title}
+            {getFocusLabel(stepIndex)}
           </p>
         </div>
 
-        <p className="mt-6 max-w-[760px] text-sm leading-relaxed text-white/60 sm:text-base">
-          Play the sequence, step through it, or jump to any point on the
-          timeline. The model is not run in the browser; every logit and
-          probability is authored data for this example.
+        <p className="mt-6 max-w-[820px] text-sm leading-relaxed text-white/65 sm:text-base">
+          Play the sequence or scrub the timeline. Each cycle runs predict,
+          check, mask, softmax, select, and advance before the next token is
+          scored.{" "}
+          <span className="text-white/80">
+            Illustrative simulation — no model inference is running in the
+            browser.
+          </span>
         </p>
 
         <div className="mt-10 border border-white/15">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/15 px-4 py-3">
-            <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-white/60">
-              Illustrative simulation
-            </p>
-            <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-white/50">
-              Step {currentStep.number} · {currentStep.title}
-            </p>
-          </div>
-
           <WalkthroughControls
             stepIndex={stepIndex}
             isPlaying={isPlaying}
@@ -129,140 +149,20 @@ export function Walkthrough() {
           />
 
           <p aria-live="polite" aria-atomic="true" className="sr-only">
-            Step {stepIndex + 1} of {walkthroughSteps.length}:{" "}
-            {currentStep.title}
+            {liveStepLabel}, beat {stepIndex + 1} of {walkthroughSteps.length}
           </p>
 
-          <div
-            id="walkthrough-stage"
-            className="grid grid-cols-1 divide-y divide-white/15 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1.25fr)_minmax(0,0.9fr)] lg:divide-x lg:divide-y-0"
-          >
-            <div className="min-w-0 p-4 sm:p-5">
-              <div className="flex items-center justify-between gap-3">
-                <p className="eyebrow text-white/60">01 / Task</p>
-                <span className="font-mono text-[9px] uppercase tracking-[0.12em] text-white/60">
-                  prompt + schema
-                </span>
-              </div>
-
-              <div className="mt-4 border border-white/10 bg-black/25 p-3">
-                <p className="font-mono text-[9px] uppercase tracking-[0.14em] text-white/50">
-                  Prompt
-                </p>
-                <p className="mt-2 font-mono text-xs leading-relaxed text-white/75">
-                  {walkthroughPrompt}
-                </p>
-              </div>
-
-              <div className="mt-3 border border-white/10 bg-black/25 p-3">
-                <p className="font-mono text-[9px] uppercase tracking-[0.14em] text-white/50">
-                  Schema
-                </p>
-                <pre
-                  className="mt-2 overflow-x-auto font-mono text-[10.5px] leading-relaxed text-white/65 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-paper"
-                  tabIndex={0}
-                  role="group"
-                  aria-label="Example JSON schema"
-                >
-                  {walkthroughSchema}
-                </pre>
-              </div>
-
-              <div className="mt-3 border border-white/10 bg-black/25 p-3">
-                <div className="flex items-center justify-between gap-3">
-                  <p className="font-mono text-[9px] uppercase tracking-[0.14em] text-white/50">
-                    Generated output
-                  </p>
-                  <span className="font-mono text-[9px] uppercase tracking-[0.12em] text-white/50">
-                    {currentStep.phase === "complete" ? "complete" : "partial"}
-                  </span>
-                </div>
-                <p className="mt-2 whitespace-pre-wrap break-words font-mono text-xs leading-relaxed text-white">
-                  {currentStep.output ? (
-                    currentStep.output
-                  ) : (
-                    <span className="text-white/55">[empty]</span>
-                  )}
-                  {currentStep.phase === "complete" ? null : (
-                    <span
-                      aria-hidden="true"
-                      className="ml-0.5 inline-block h-3.5 w-1.5 translate-y-0.5 bg-paper/70"
-                    />
-                  )}
-                </p>
-              </div>
-            </div>
-
-            <div className="min-w-0 p-4 sm:p-5">
-              <div className="flex items-center justify-between gap-3">
-                <p className="eyebrow text-white/60">02 / Candidates</p>
-                <span className="font-mono text-[9px] uppercase tracking-[0.12em] text-white/60">
-                  {getWalkthroughStageLabel(currentStep.phase)}
-                </span>
-              </div>
-
-              <WalkthroughCandidates step={currentStep} />
-            </div>
-
-            <div className="min-w-0 p-4 sm:p-5">
-              <div className="flex items-center justify-between gap-3">
-                <p className="eyebrow text-white/60">03 / Constraint state</p>
-              </div>
-
-              <dl className="mt-4 divide-y divide-white/10 border-y border-white/10">
-                <div className="flex items-baseline justify-between gap-4 py-3">
-                  <dt className="font-mono text-[9px] uppercase tracking-[0.12em] text-white/50">
-                    Context
-                  </dt>
-                  <dd className="text-right font-mono text-[11px] text-white/75">
-                    {currentStep.constraint.context}
-                  </dd>
-                </div>
-                <div className="flex items-baseline justify-between gap-4 py-3">
-                  <dt className="font-mono text-[9px] uppercase tracking-[0.12em] text-white/50">
-                    Expecting
-                  </dt>
-                  <dd className="text-right font-mono text-[11px] text-white/75">
-                    {currentStep.constraint.expecting}
-                  </dd>
-                </div>
-                <div className="flex items-baseline justify-between gap-4 py-3">
-                  <dt className="font-mono text-[9px] uppercase tracking-[0.12em] text-white/50">
-                    Required left
-                  </dt>
-                  <dd className="text-right font-mono text-[11px] text-white/75">
-                    {currentStep.constraint.requiredRemaining.length > 0
-                      ? currentStep.constraint.requiredRemaining.join(", ")
-                      : "none"}
-                  </dd>
-                </div>
-              </dl>
-
-              <p className="mt-4 text-xs leading-relaxed text-white/60">
-                {currentStep.constraint.note}
-              </p>
-
-              <div className="mt-5 border border-white/10 p-3">
-                <p className="font-mono text-[9px] uppercase tracking-[0.14em] text-white/50">
-                  Selected token
-                </p>
-                <p className="mt-2 font-mono text-xs text-white/50">
-                  {currentStep.phase === "complete"
-                    ? "complete"
-                    : currentStep.selectedToken
-                      ? currentStep.selectedToken
-                      : "pending"}
-                </p>
-              </div>
-            </div>
-          </div>
+          <WalkthroughScene step={currentStep} />
 
           <div className="border-t border-white/15 px-4 py-5 sm:px-6">
             <p className="eyebrow text-white/60">What is happening</p>
-            <p className="mt-2 max-w-[900px] text-sm leading-relaxed text-white/65">
+            <p
+              key={`narration-${currentStep.id}`}
+              className="walkthrough-fade mt-2 max-w-[900px] text-sm leading-relaxed text-white/70"
+            >
               {currentStep.narration}
             </p>
-            <p className="mt-3 font-mono text-[9px] uppercase tracking-[0.12em] text-white/50">
+            <p className="mt-3 font-mono text-[9px] uppercase tracking-[0.12em] text-white/55">
               Illustrative logits and probabilities. Not model output.
             </p>
           </div>
@@ -273,10 +173,11 @@ export function Walkthrough() {
           />
 
           <div className="flex flex-col gap-4 border-t border-white/15 px-4 py-5 sm:px-6 lg:flex-row lg:items-center lg:justify-between">
-            <p className="max-w-[680px] text-xs leading-relaxed text-white/60">
-              This walkthrough shows one first-token decision, then jumps to the
-              completed example. The constraint filters choices; it never writes
-              the output itself.
+            <p className="max-w-[720px] text-xs leading-relaxed text-white/65">
+              The same three representations stay in view across all four
+              cycles: the tokenizer&apos;s text, the model&apos;s masked
+              distribution, and the parser&apos;s state. The constraint filters
+              choices; it never writes the output itself.
             </p>
             <a
               href="#where-the-constraint-fits"

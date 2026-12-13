@@ -1,4 +1,8 @@
-import { walkthroughSteps } from "@/content/walkthrough";
+import {
+  getCycleForStep,
+  walkthroughCycles,
+  walkthroughSteps,
+} from "@/content/walkthrough";
 
 type WalkthroughControlsProps = {
   stepIndex: number;
@@ -17,7 +21,21 @@ type WalkthroughTimelineProps = {
 const lastIndex = walkthroughSteps.length - 1;
 
 const controlClass =
-  "inline-flex min-h-9 items-center justify-center border border-white/25 px-3 py-2 font-mono text-[10px] uppercase tracking-[0.12em] text-white/70 transition-colors hover:border-white/60 hover:text-paper focus-visible:outline-paper disabled:cursor-not-allowed disabled:border-white/10 disabled:text-white/25 disabled:hover:border-white/10 disabled:hover:text-white/25";
+  "inline-flex min-h-9 items-center justify-center border border-white/25 px-3 py-2 font-mono text-[10px] uppercase tracking-[0.12em] text-white/70 transition-colors hover:border-white/60 hover:text-paper focus-visible:outline-paper disabled:cursor-not-allowed disabled:border-white/10 disabled:text-white/30 disabled:hover:border-white/10 disabled:hover:text-white/30";
+
+function getFocusLabel(stepIndex: number) {
+  const step = walkthroughSteps[stepIndex];
+
+  if (step.phase === "task") {
+    return "Setup";
+  }
+
+  if (step.phase === "complete") {
+    return "Complete";
+  }
+
+  return `Cycle ${step.cycleIndex} / ${walkthroughCycles.length}`;
+}
 
 export function WalkthroughControls({
   stepIndex,
@@ -27,8 +45,7 @@ export function WalkthroughControls({
   onNext,
   onReset,
 }: WalkthroughControlsProps) {
-  const currentStep = walkthroughSteps[stepIndex];
-  const progress = ((stepIndex + 1) / walkthroughSteps.length) * 100;
+  const progress = (stepIndex / lastIndex) * 100;
 
   return (
     <div className="flex flex-col gap-4 border-b border-white/15 px-4 py-4 sm:px-5 lg:flex-row lg:items-center lg:justify-between">
@@ -69,12 +86,19 @@ export function WalkthroughControls({
         </button>
       </div>
 
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-white/55">
-          Step {currentStep.number} / {walkthroughSteps.length}
+          {getFocusLabel(stepIndex)}
+        </p>
+        <span aria-hidden="true" className="h-3 w-px bg-white/15" />
+        <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-white/55">
+          Beat {stepIndex + 1} / {walkthroughSteps.length}
         </p>
         <div aria-hidden="true" className="h-px w-20 bg-white/15 sm:w-28">
-          <div className="h-px bg-paper" style={{ width: `${progress}%` }} />
+          <div
+            className="h-px bg-paper transition-[width] duration-500 ease-out"
+            style={{ width: `${progress}%` }}
+          />
         </div>
       </div>
     </div>
@@ -85,48 +109,92 @@ export function WalkthroughTimeline({
   stepIndex,
   onSelectStep,
 }: WalkthroughTimelineProps) {
+  const currentStep = walkthroughSteps[stepIndex];
+  const currentCycle = getCycleForStep(currentStep);
+  const progress = (stepIndex / lastIndex) * 100;
+  const valueText = currentCycle
+    ? `Cycle ${currentStep.cycleIndex} of ${walkthroughCycles.length}, ${currentStep.title.toLowerCase()}, beat ${stepIndex + 1} of ${walkthroughSteps.length}`
+    : `${currentStep.title}, beat ${stepIndex + 1} of ${walkthroughSteps.length}`;
+
   return (
     <div className="border-t border-white/15 px-4 py-5 sm:px-6">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <p className="eyebrow text-white/60">Sequence</p>
+        <p className="eyebrow text-white/60">Timeline</p>
         <p className="font-mono text-[9px] uppercase tracking-[0.12em] text-white/55">
-          Jump to any step
+          Scrub the sequence
         </p>
       </div>
-      <ol className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-8">
-        {walkthroughSteps.map((step, index) => {
-          const isCurrent = index === stepIndex;
-          const isComplete = index < stepIndex;
+
+      <label htmlFor="walkthrough-timeline" className="sr-only">
+        Walkthrough timeline
+      </label>
+      <div className="relative mt-5 flex items-center">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-1/2 h-px -translate-y-1/2 bg-white/15"
+        >
+          <div
+            className="h-px bg-paper transition-[width] duration-500 ease-out"
+            style={{ width: `${progress}%` }}
+          />
+        </div>
+        <input
+          id="walkthrough-timeline"
+          type="range"
+          min={0}
+          max={lastIndex}
+          step={1}
+          value={stepIndex}
+          aria-valuetext={valueText}
+          onChange={(event) => onSelectStep(Number(event.target.value))}
+          className="walkthrough-range relative z-10 w-full"
+        />
+      </div>
+
+      <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {walkthroughCycles.map((cycle, index) => {
+          const isCurrent =
+            currentStep.phase !== "complete" &&
+            currentStep.cycleIndex === index + 1;
+          const isComplete = stepIndex > cycle.advanceIndex;
 
           return (
-            <li key={step.id}>
-              <button
-                type="button"
-                onClick={() => onSelectStep(index)}
-                aria-current={isCurrent ? "step" : undefined}
-                aria-label={`Go to step ${index + 1}: ${step.title}`}
-                className={`flex min-h-20 w-full flex-col items-start border px-2 py-2 text-left transition-colors focus-visible:outline-paper ${
-                  isCurrent
-                    ? "border-paper bg-paper text-graphite"
-                    : isComplete
-                      ? "border-white/35 text-white/70 hover:border-white/60 hover:text-paper"
-                      : "border-white/15 text-white/55 hover:border-white/40 hover:text-white/75"
+            <button
+              key={cycle.id}
+              type="button"
+              onClick={() => onSelectStep(cycle.startIndex)}
+              aria-current={isCurrent ? "step" : undefined}
+              aria-label={`Go to cycle ${index + 1}: token ${JSON.stringify(cycle.token)}`}
+              className={`flex min-h-16 w-full flex-col items-start border px-2.5 py-2 text-left transition-colors focus-visible:outline-paper ${
+                isCurrent
+                  ? "border-paper bg-paper text-graphite"
+                  : isComplete
+                    ? "border-white/35 text-white/70 hover:border-white/60 hover:text-paper"
+                    : "border-white/15 text-white/55 hover:border-white/40 hover:text-white/75"
+              }`}
+            >
+              <span className="font-mono text-[9px] tracking-[0.12em]">
+                Cycle {cycle.number}
+              </span>
+              <span className="mt-1 whitespace-pre font-mono text-[11px]">
+                {cycle.token}
+              </span>
+              <span
+                className={`mt-auto pt-1 font-mono text-[8px] uppercase tracking-[0.12em] ${
+                  isCurrent ? "text-graphite/70" : "text-white/55"
                 }`}
               >
-                <span className="font-mono text-[9px] tracking-[0.12em]">
-                  {step.number}
-                </span>
-                <span className="mt-2 text-xs leading-snug">{step.title}</span>
-                {isCurrent ? (
-                  <span className="mt-auto pt-2 font-mono text-[8px] uppercase tracking-[0.12em] text-graphite/70">
-                    Current
-                  </span>
-                ) : null}
-              </button>
-            </li>
+                {isCurrent ? "Current" : isComplete ? "Consumed" : "Upcoming"}
+              </span>
+            </button>
           );
         })}
-      </ol>
+      </div>
+
+      <p className="mt-3 font-mono text-[9px] leading-relaxed text-white/55">
+        Drag the timeline or use the arrow keys. Cycle markers jump to the first
+        prediction for that token.
+      </p>
     </div>
   );
 }
