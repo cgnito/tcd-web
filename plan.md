@@ -527,7 +527,7 @@ Every control must work. Previous and reset must restore real earlier states, no
 
 ## Phase 3 — Technical Article Presentation and Deeper Diagrams
 
-**Status:** Not started
+**Status:** Completed
 
 ### Purpose
 
@@ -545,11 +545,56 @@ Strengthen the article's technical presentation with richer code examples, diagr
 
 ### Acceptance criteria
 
-- [ ] Diagrams are accurate and readable on mobile and desktop.
-- [ ] Code examples match the actual implementation.
-- [ ] Technical explanations are consistent with the walkthrough and benchmark section.
-- [ ] No marketing copy or invented capabilities are introduced.
-- [ ] Lint, typecheck, and production build pass.
+- [x] Diagrams are accurate and readable on mobile and desktop.
+- [x] Code examples match the actual implementation.
+- [x] Technical explanations are consistent with the walkthrough and benchmark section.
+- [x] No marketing copy or invented capabilities are introduced.
+- [x] Lint, typecheck, and production build pass.
+
+### Completion record
+
+**Completed:** 13 December 2026
+
+**Design and content decisions:**
+
+- The article now follows the current implementation: model scoring, constraint lookup, masking, sampling, and constraint consumption are described as separate responsibilities.
+- Code excerpts come from `decoder.py`, `constraints/regex.py`, `constraints/token_index.py`, and `json_parser/state.py`. Captions identify the source file and explain the relevant behaviour.
+- The regex diagram uses the actual DFA states for `yes|no` (`q0` to `q5`). It also distinguishes a consumable but incomplete token (`ye`) from a complete match (`yes`).
+- The parser diagram uses the nested prefix `{"user": {` and shows the required-property check that filters a closing brace even though it is structurally listed as a next symbol.
+- The tokenisation diagram shows complete decoded text being checked against the DFA, including a multi-transition token, an incomplete prefix, a rejected token, and an excluded special token.
+- The masking diagram uses an illustrative first-token candidate set with a quoted whitespace token. It is tied to the walkthrough conceptually, not presented as real model output.
+- The benchmark section now states that all six constrained failures were truncations and that every completed constrained output was schema-valid.
+- Existing section anchors were retained. Additional active-section navigation was not added because it was optional and did not justify extra interaction code.
+
+**Files created:**
+
+- None.
+
+**Files modified:**
+
+- `src/content/article.ts`
+- `src/components/article/article-figure.tsx`
+- `plan.md`
+
+**Files removed:**
+
+- None.
+
+**Verification:**
+
+- `npm run lint` — passed.
+- `npm run typecheck` — passed.
+- `npm run build` — passed. The homepage is prerendered as static content.
+- Production server served the page with HTTP 200.
+- Browser checks at 1440, 820, 390, and 320 pixels found no page-level horizontal overflow, no console or page errors, and no non-greyscale colours.
+- All five article figures were inspected at desktop and mobile widths. Wide tables scroll inside their own containers.
+- Verified the rendered page contains the decoder excerpt, regex `_can_consume` excerpt, atomic parser `consume` excerpt, tokenizer excerpt, DFA state paths, parser prefix, required-property note, tokenisation cases, and the benchmark truncation caveat.
+
+**Known issues:**
+
+- None identified for Phase 3.
+
+**Next phase:** Phase 4 — Polish and Quality (not started).
 
 ---
 

@@ -81,6 +81,10 @@ export const sections: ArticleSection[] = [
         text: "Those scores are called logits. A logit is an unnormalised number. On its own it does not mean much; what matters is how it compares with the other scores. A decoding strategy turns the scores into a choice — greedy decoding takes the highest-scoring token, while temperature sampling selects from the resulting probability distribution.",
       },
       {
+        kind: "subheading",
+        text: "What the constraint changes",
+      },
+      {
         kind: "paragraph",
         text: "Without a constraint, any token in the vocabulary is a possible choice. Most of the time that is exactly what we want. But when an application needs a JSON object with a particular shape, a model can produce something that looks plausible and is still invalid.",
       },
@@ -90,7 +94,7 @@ export const sections: ArticleSection[] = [
       },
       {
         kind: "paragraph",
-        text: "This is different from asking the model to behave. A prompt is part of the context, and it influences the model's distribution; it cannot make a particular token impossible. A constraint operates on the distribution itself. If a token cannot be consumed by the current constraint state, it receives zero probability.",
+        text: "This is different from asking the model to behave. A prompt is part of the context, and it influences the model's distribution; it cannot make a particular token impossible. A constraint operates on the distribution itself. If a token cannot be consumed by the current constraint state, softmax gives it zero probability.",
       },
       {
         kind: "note",
@@ -106,28 +110,31 @@ export const sections: ArticleSection[] = [
     blocks: [
       {
         kind: "paragraph",
-        text: "The generation loop in TCD has a short sequence of steps. The constraint participates after the model has produced scores and before a token is selected.",
+        text: "TCD implements the decoding loop explicitly rather than hiding it behind `model.generate()`. The constraint participates after the model has produced scores and before a token is selected.",
       },
       {
         kind: "list",
         ordered: true,
         items: [
-          "The model receives the current context.",
-          "The model produces logits for its vocabulary.",
-          "The constraint checks which tokens are valid from the current constraint state.",
-          "Invalid token logits are replaced with negative infinity (`-inf`).",
-          "Valid logits remain unchanged.",
-          "Softmax and the decoding strategy select from the remaining valid tokens.",
-          "The selected token is appended to the output.",
-          "The constraint state is updated.",
-          "The process repeats.",
+          "**Model:** receives the prompt and the output generated so far.",
+          "**Model:** produces one logit for every token in the vocabulary.",
+          "**Constraint:** returns the token IDs that can continue the current constraint state.",
+          "**Decoder:** builds an additive mask, leaving valid logits unchanged and replacing every other logit with negative infinity (`-inf`).",
+          "**Decoder:** applies softmax with temperature over the masked logits.",
+          "**Decoder:** samples one token ID and appends its decoded text to the output.",
+          "**Constraint:** consumes the selected token and advances its state.",
+          "**Decoder:** passes the token back through the model and repeats until the constraint is complete, an EOS token is produced, or the token limit is reached.",
         ],
       },
       {
         kind: "figure",
         variant: "pipeline",
         caption:
-          "The constraint sits between the model's logits and the decoding strategy. The model still scores its full vocabulary; the constraint decides which scores survive.",
+          "The model scores the full vocabulary. The constraint filters token IDs, and the decoder masks, renormalises, samples, and advances the constraint state.",
+      },
+      {
+        kind: "subheading",
+        text: "Masking, not rescoring",
       },
       {
         kind: "paragraph",
@@ -136,14 +143,20 @@ export const sections: ArticleSection[] = [
       {
         kind: "code",
         language: "python",
-        code: `mask = torch.full_like(logits, float("-inf"))
-mask[valid_token_ids] = 0.0
-masked_logits = logits + mask
+        code: `next_logits = outputs.logits[0, -1]
 
-probs = softmax(masked_logits / temperature)
-selected_id = multinomial(probs)`,
+if constraint is not None:
+    allowed_token_ids = constraint.valid_token_ids()
+    if not allowed_token_ids:
+        raise ValueError("constraint has no valid next token IDs")
+    mask = torch.full_like(next_logits, float("-inf"))
+    mask[allowed_token_ids] = 0
+    next_logits = next_logits + mask
+
+probs = F.softmax(next_logits / temperature, dim=-1)
+next_token_id = torch.multinomial(probs, num_samples=1).item()`,
         caption:
-          "A simplified view of the masking step in TCD's generation loop.",
+          "Excerpt from `Decoder.generate` in `decoder.py`. The mask is added to a copy of the logits; the model's valid scores are not recomputed.",
       },
       {
         kind: "paragraph",
@@ -153,7 +166,7 @@ selected_id = multinomial(probs)`,
         kind: "figure",
         variant: "masking",
         caption:
-          "A second candidate token is removed, not given a score of zero. Its logit becomes negative infinity, and its probability after softmax becomes zero.",
+          "An illustrative first-token candidate set. A higher-scoring token can still be removed, because masking changes the support of the distribution rather than its ordering.",
       },
       {
         kind: "subheading",
@@ -162,6 +175,10 @@ selected_id = multinomial(probs)`,
       {
         kind: "paragraph",
         text: "A token being valid means that it can be consumed from the current constraint state. It does not prove that a complete valid sequence remains reachable from that point. A JSON prefix can be legal now and still lead to a dead end later. TCD does not perform unrestricted global lookahead or backtracking, so its check is local to the current state.",
+      },
+      {
+        kind: "paragraph",
+        text: "Two other behaviours are visible in the loop. If `valid_token_ids()` returns an empty list, the decoder raises `ValueError` instead of sampling from an empty distribution. If the constraint is not complete before `max_tokens`, generation stops with a truncated output. Constrained decoding narrows the next choice; it does not by itself guarantee completion.",
       },
     ],
   },
@@ -172,11 +189,11 @@ selected_id = multinomial(probs)`,
     blocks: [
       {
         kind: "paragraph",
-        text: "TCD has two constraint paths: regular expressions and a subset of JSON Schema. Both answer the same question through a common interface. A constraint can be bound to a model and tokenizer, list the token IDs that are valid right now, consume a selected token, and report whether the output is complete.",
+        text: "TCD has two constraint paths: regular expressions and a subset of JSON Schema. Both answer the same question through a common interface. A constraint can be bound to a tokenizer, list the token IDs that are valid right now, consume a selected token, and report whether the output is complete.",
       },
       {
         kind: "paragraph",
-        text: "That interface keeps the decoder generic. The generation loop does not need to know whether an automaton or a JSON parser is underneath. It only needs the current set of valid token IDs.",
+        text: "That interface keeps the decoder generic. The generation loop does not need to know whether an automaton or a JSON parser is underneath. It only needs the current set of valid token IDs. Candidate validation is a query: the real constraint state advances only after the decoder selects a token.",
       },
       {
         kind: "subheading",
@@ -184,17 +201,38 @@ selected_id = multinomial(probs)`,
       },
       {
         kind: "paragraph",
-        text: "A regex constraint starts with a pattern and converts it into a non-deterministic finite automaton (NFA). It then uses subset construction to turn that NFA into a deterministic finite automaton (DFA). Each DFA state represents the set of NFA states the pattern could be in after reading the characters seen so far.",
+        text: "`RegexConstraint` compiles its pattern when the constraint is created. A recursive-descent parser turns the supported regex grammar into a Thompson NFA, and subset construction turns that NFA into a DFA. The tokenizer is attached later, in `bind()`, because the tokenizer belongs to the decoder rather than the pattern.",
       },
       {
         kind: "figure",
         variant: "regex",
         caption:
-          "The regex path is a compilation problem: pattern to NFA, NFA to DFA, then character-level transitions checked one token at a time.",
+          "The regex path is a compilation pipeline. The pattern is parsed into an NFA with epsilon branches, then converted into a DFA whose current state is all the regex matcher needs to track.",
       },
       {
         kind: "paragraph",
-        text: "The DFA works on characters, but generation works on tokens. For each candidate token, TCD decodes the token to text and asks whether the entire string can be consumed from the current DFA state. A token such as `true` might advance several transitions at once. If every character is accepted, the token is valid. TCD performs this check on a copy of the state and commits the advance only after the token is selected.",
+        text: "For the pattern `yes|no`, the resulting DFA starts in `q0`. Reading `y` moves to `q1`, then `e` to `q4`, then `s` to `q5`. Reading `n` moves from `q0` to `q2`, then `o` to `q3`. States `q3` and `q5` are accepting. There is no transition out of either accepting state, so an extra character is rejected.",
+      },
+      {
+        kind: "paragraph",
+        text: "At each generation step, the constraint asks the DFA for its outgoing symbols and asks the token index for vocabulary entries that start with one of those symbols. Each candidate's full decoded text is then checked by walking the DFA from the current state without changing it. A token such as `yes` advances three transitions; `yess` fails at the second `s`.",
+      },
+      {
+        kind: "paragraph",
+        text: "The subtle case is a token that can be consumed but does not complete the pattern. After the start state, `ye` is a legal candidate because it ends in state `q4`; it is not accepting, but generation can continue with a token beginning with `s`. `is_complete()` becomes true only in `q3` or `q5`. This is what local validity means in practice.",
+      },
+      {
+        kind: "code",
+        language: "python",
+        code: `def _can_consume(self, text: str) -> bool:
+    state = self.dfa.current_state
+    for symbol in text:
+        state = self.dfa.transitions.get(state, {}).get(symbol)
+        if state is None:
+            return False
+    return True`,
+        caption:
+          "Excerpt from `RegexConstraint` in `constraints/regex.py`. The check walks the entire token text without mutating `self.dfa.current_state`.",
       },
       {
         kind: "paragraph",
@@ -206,21 +244,44 @@ selected_id = multinomial(probs)`,
       },
       {
         kind: "paragraph",
-        text: "The JSON path uses an incremental parser rather than an automaton. The parser tracks where it is in JSON syntax: inside an object, waiting for a key, after a colon, inside a value, between array elements, and so on. A stack of parser contexts handles nesting.",
+        text: "The JSON path compiles a schema dictionary into a small set of frozen schema nodes, then drives an incremental parser. The compiler accepts only the supported keywords and raises `SchemaError` for everything else, rather than silently ignoring constraints it cannot enforce.",
       },
       {
         kind: "paragraph",
-        text: "The schema layer sits on top of that parser. It knows which properties are expected, what types they should have, and which fields are still required. When a new object or array begins, the parser pushes a new context. When one ends, it pops back to the parent. The constraint state therefore combines syntax and schema information.",
+        text: "The parser tracks two things at once: where it is in JSON syntax and which schema applies there. Structural contexts live on a stack. Each object frame records its schema, the properties already seen, and the property currently pending. A single active value handles strings, numbers, and literals such as `true`, `false`, and `null`.",
+      },
+      {
+        kind: "paragraph",
+        text: "When an object or array begins, the parser pushes a frame. When one closes, it checks required properties and pops back to the parent. Arrays use one `items` schema for every element. A property value is checked against the schema for that property, so nesting is represented directly by the stack.",
       },
       {
         kind: "figure",
         variant: "parser",
         caption:
-          "An incremental parser tracks the current position in the JSON grammar. Schema context determines which keys, values, and closing tokens are acceptable.",
+          "After parsing `{\"user\": {`, the stack holds two object frames. The inner object is waiting for a key or a closing brace; a closing brace would fail because `name` is still required.",
       },
       {
         kind: "paragraph",
-        text: "For every candidate token, TCD asks whether the parser and schema state can consume the token's decoded text. This is a non-mutating query: the real state is only advanced after a token is selected. That separation matters because a rejected candidate must not leave the parser half-updated.",
+        text: "Object keys get additional treatment when `additionalProperties` is `false`. As a key is typed, its prefix must match at least one unused declared property. The completed key must be declared and not already seen. Without that prefix check, a locally valid initial character could lead into a key the schema does not allow.",
+      },
+      {
+        kind: "paragraph",
+        text: "Candidate validation uses the same query-and-commit pattern as regex. Outside the ordinary string fast path, `can_consume()` clones the parser, consumes the candidate text on the clone, and discards the clone. `consume()` applies the token to a clone and copies the result back only after every character succeeds, so a rejected candidate cannot leave the parser half-updated.",
+      },
+      {
+        kind: "code",
+        language: "python",
+        code: `def consume(self, text: str) -> None:
+    candidate = self._clone()
+    for char in text:
+        candidate._consume_char(char)
+    self.__dict__.update(candidate.__dict__)`,
+        caption:
+          "Excerpt from `JsonParserState` in `json_parser/state.py`. Consumption is atomic: an exception during a candidate leaves the original parser untouched.",
+      },
+      {
+        kind: "paragraph",
+        text: "Schema checks also depend on where the parser is. Expected types are checked when a value starts. Integer bounds, string lengths, and enum membership are checked when a value completes. Required properties are checked when an object closes. A completed number at the root can therefore be complete even though the input ends without a closing delimiter.",
       },
       {
         kind: "table",
@@ -229,16 +290,16 @@ selected_id = multinomial(probs)`,
         head: ["Supported", "Not supported"],
         rows: [
           [
-            "Objects, arrays, strings, integers, booleans, and nested structures",
+            "Objects, arrays with one `items` schema, strings, integers, booleans, null, and nested values",
             "Floats and `number` schemas",
           ],
           [
-            "`enum`, required properties, and expected properties",
-            "`anyOf`, `allOf`, and `oneOf`",
+            "`properties`, `required`, boolean `additionalProperties`, and `enum`",
+            "`oneOf`, `anyOf`, `allOf`, and `pattern`",
           ],
           [
-            "Integer and string minimum and maximum bounds",
-            "`pattern` validation and tuple schemas",
+            "Integer `minimum` and `maximum`; string `minLength` and `maxLength`",
+            "Tuple arrays, multiple item schemas, and other schema keywords",
           ],
         ],
       },
@@ -259,17 +320,34 @@ selected_id = multinomial(probs)`,
       },
       {
         kind: "paragraph",
-        text: "TCD uses a token index to connect token IDs to decoded token text. It groups entries by first character so that the constraint does not have to test the entire vocabulary for every generation step. String content is a special case: almost any character can appear inside a JSON string, so the index falls back to considering all relevant entries. Special tokens are excluded from the candidate set.",
+        text: "TCD uses a `TokenIndex` to connect token IDs to decoded token text. It skips special tokens, decodes every other vocabulary ID, and groups the entries by their first character. That grouping is what lets a regex constraint look up candidates by the DFA's outgoing symbols instead of testing the entire vocabulary on every step.",
+      },
+      {
+        kind: "code",
+        language: "python",
+        code: `text = tokenizer.decode(
+    [token_id],
+    skip_special_tokens=False,
+    clean_up_tokenization_spaces=False,
+)
+if not text:
+    continue`,
+        caption:
+          "Excerpt from `TokenIndex` in `constraints/token_index.py`. Each vocabulary ID is decoded without adding special tokens or applying cleanup.",
+      },
+      {
+        kind: "paragraph",
+        text: "String content is a deliberate exception. Almost any non-control character can appear inside a JSON string, so the parser reports an open-ended valid set. The token index then returns all cached entries and the parser checks each candidate. Special tokens are excluded from the index before any of this happens.",
       },
       {
         kind: "figure",
         variant: "tokenizer",
         caption:
-          "Each candidate token is decoded to text before it is checked. A token may advance the constraint by more than one transition.",
+          "Candidate tokens are decoded to text and checked against the current DFA state. `yes` can complete the pattern in one generation step; `ye` can continue it but is not complete.",
       },
       {
         kind: "paragraph",
-        text: "There is another subtlety: tokenizers are context-sensitive. TCD decodes tokens in isolation, without adding special tokens, to determine their text. For most purposes this is a reasonable approximation, but some tokenizers produce text that depends on surrounding whitespace or byte-level details. That is one reason token-level constraints need careful handling.",
+        text: "There is another subtlety: tokenizers are context-sensitive. TCD decodes tokens in isolation, without adding special tokens or applying cleanup, to determine their text. For most purposes this is a reasonable approximation, but some tokenizers produce text that depends on surrounding whitespace or byte-level details. That is one reason token-level constraints need careful handling.",
       },
       {
         kind: "paragraph",
@@ -287,16 +365,54 @@ selected_id = multinomial(probs)`,
         text: "The part I underestimated was not the masking. Masking is a few lines of code. The hard part is deciding whether a candidate token is legal without corrupting the current state when it is not.",
       },
       {
+        kind: "subheading",
+        text: "Query and commit",
+      },
+      {
         kind: "paragraph",
         text: "The clean abstraction turned out to be query and commit. A constraint needs to answer a question about a candidate token without committing to it, and then commit exactly once after the decoder selects it. Once I separated those two operations, the rest of the generation loop became much easier to reason about.",
       },
       {
         kind: "paragraph",
-        text: "My first version cloned parser state with `copy.deepcopy` for every candidate. It was simple and correct, but expensive. The implementation now uses a handwritten `_clone()` for the parser states involved in candidate validation. The check still runs on a copy, so a rejected candidate cannot mutate the real state, but the copy is cheaper to create.",
+        text: "My first version cloned parser state with `copy.deepcopy` for every candidate. It was simple and correct, but expensive. The implementation now uses a handwritten `_clone()` for parser state. The check still runs on a copy, so a rejected candidate cannot mutate the real state, but the copy is cheaper to create.",
+      },
+      {
+        kind: "code",
+        language: "python",
+        code: `clone = object.__new__(JsonParserState)
+clone._schema = self._schema
+clone._stack = []
+for frame in self._stack:
+    copied = dict(frame)
+    if "seen" in copied:
+        copied["seen"] = set(copied["seen"])
+    clone._stack.append(copied)`,
+        caption:
+          "Excerpt from `JsonParserState._clone` in `json_parser/state.py`. Schema nodes are immutable and shared; only the mutable stack frames and `seen` sets are copied.",
+      },
+      {
+        kind: "paragraph",
+        text: "Binding is not free either. `TokenIndex` walks the vocabulary, decodes each non-special ID, and groups the result by first character. In the benchmark, a new constraint was created for every call, so that work was repeated. The decoder's optional metrics record it separately as `bind_time_s`, rather than folding it into the sampling loop.",
+      },
+      {
+        kind: "subheading",
+        text: "Partial prefixes",
       },
       {
         kind: "paragraph",
         text: "Handling partial JSON prefixes was most of the work. The parser is rarely at a clean boundary. It might have read a key but not its colon, part of a string, a negative sign, or the first digit of an integer. Every one of those intermediate states has to answer the same question: which next characters are legal?",
+      },
+      {
+        kind: "paragraph",
+        text: "Object keys were the sharpest version of this. When additional properties are disallowed, the parser cannot wait until a key is complete to reject it. It checks the key prefix against the declared, unused property names after every character. A prefix that matches nothing is invalid immediately; a prefix that matches something may still be legal as the key grows.",
+      },
+      {
+        kind: "paragraph",
+        text: "Strings have a useful fast path. While an ordinary string value is open, a candidate containing no quote, backslash, or control character can only append to the buffer, so the parser can accept it without cloning. Object keys are excluded from that shortcut because their prefixes still need to be checked.",
+      },
+      {
+        kind: "subheading",
+        text: "Where the abstraction leaks",
       },
       {
         kind: "paragraph",
@@ -320,12 +436,14 @@ selected_id = multinomial(probs)`,
       {
         kind: "list",
         items: [
-          "It supports a subset of regex and a subset of JSON Schema, not the complete specifications.",
-          "It does not perform unrestricted global lookahead or backtracking to guarantee that every locally valid choice can lead to a complete output.",
-          "A token being consumable from the current state does not prove that a complete valid sequence exists from that point.",
+          "The regex engine supports literals, concatenation, alternation, grouping, and Kleene star only. Character classes, `+`, `?`, anchors, and escapes are not implemented.",
+          "The JSON path accepts strings, integers, booleans, null, objects, and arrays with one `items` schema. Floats, combinators, `pattern`, tuples, and multiple item schemas are outside the subset.",
+          "The constraint checks the current state. It does not perform unrestricted global lookahead or backtracking, so a locally valid choice can still lead to a dead end.",
           "Token text is obtained by decoding tokens in isolation, which can differ from contextual tokenisation for some tokenizers.",
-          "Performance depends on the model, hardware, tokenizer, and the cost of constraint checking.",
-          "Generation can still stop at the token limit before the structure is complete.",
+          "String and integer bounds are checked when a value completes. A token can be locally consumable and still push a value past its final bound before the closing quote or delimiter fails.",
+          "If no token can continue the current state, `Decoder.generate` raises `ValueError` rather than producing a partial result.",
+          "Generation can still stop at the token limit before the structure is complete, and the decoder has no streaming interface.",
+          "The implementation runs on CPU and is intended for tracing and experiments, not for production throughput.",
         ],
       },
       {
@@ -362,6 +480,10 @@ selected_id = multinomial(probs)`,
       {
         kind: "paragraph",
         text: "The strict comparison is therefore not fully apples-to-apples. A real application could strip code fences before parsing, and doing so changes the result substantially. TCD's advantage in this run is strict compliance, not speed or universal accuracy. It was also slower: a mean latency of 27.86 seconds, or approximately 1.53 tokens per second, and six constrained runs were truncated at the token limit.",
+      },
+      {
+        kind: "paragraph",
+        text: "All six constrained failures were truncations, not completed outputs that violated the schema. Every constrained output that reached the completion check was schema-valid. That is a useful distinction: the constraint did its local job, but the token budget ran out before the document was finished.",
       },
       {
         kind: "paragraph",

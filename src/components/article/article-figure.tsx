@@ -1,26 +1,67 @@
 import type { ArticleFigureVariant } from "@/content/article";
 
 const pipelineSteps = [
-  { label: "Context", detail: "prompt + output" },
-  { label: "Model", detail: "logits" },
-  { label: "Constraint", detail: "valid token IDs" },
-  { label: "Mask", detail: "invalid → -∞" },
-  { label: "Softmax", detail: "probabilities" },
-  { label: "Next token", detail: "sample + append" },
+  { label: "Context", detail: "prompt + output so far", owner: "Model" },
+  { label: "Logits", detail: "one score per vocabulary ID", owner: "Model" },
+  { label: "Valid IDs", detail: "valid_token_ids()", owner: "Constraint" },
+  { label: "Mask", detail: "-inf outside the valid set", owner: "Decoder" },
+  { label: "Softmax", detail: "temperature + renormalise", owner: "Decoder" },
+  { label: "Sample", detail: "one token ID", owner: "Decoder" },
+  { label: "Consume", detail: "advance constraint state", owner: "Constraint" },
+  { label: "Repeat", detail: "next model pass", owner: "Loop" },
 ];
 
 const maskRows = [
-  { token: '"age"', logit: "2.80", mask: "0", result: "2.80", probability: "0.71", valid: true },
-  { token: '"is_student"', logit: "1.90", mask: "0", result: "1.90", probability: "0.29", valid: true },
-  { token: "42", logit: "3.40", mask: "-∞", result: "-∞", probability: "0", valid: false },
-  { token: "true", logit: "1.70", mask: "-∞", result: "-∞", probability: "0", valid: false },
+  { token: "{", logit: "4.10", mask: "0", result: "4.10", probability: "0.77", valid: true },
+  { token: '" "', logit: "2.90", mask: "0", result: "2.90", probability: "0.23", valid: true },
+  { token: "The", logit: "3.30", mask: "-inf", result: "-inf", probability: "0", valid: false },
+  { token: "[", logit: "2.60", mask: "-inf", result: "-inf", probability: "0", valid: false },
 ];
 
 const tokenRows = [
-  { token: '"age"', text: '"age"', check: "consume every character" },
-  { token: '": "', text: '": "', check: "consume both characters" },
-  { token: "true", text: "true", check: "consume every character" },
-  { token: "<eos>", text: "—", check: "excluded special token" },
+  {
+    token: "yes",
+    text: "yes",
+    walk: "q0 → q1 → q4 → q5",
+    result: "valid, accepting",
+    valid: true,
+  },
+  {
+    token: "ye",
+    text: "ye",
+    walk: "q0 → q1 → q4",
+    result: "valid, not complete",
+    valid: true,
+  },
+  {
+    token: "yess",
+    text: "yess",
+    walk: "fails at the second s",
+    result: "rejected",
+    valid: false,
+  },
+  {
+    token: "<eos>",
+    text: "—",
+    walk: "not indexed",
+    result: "special token skipped",
+    valid: false,
+  },
+];
+
+const parserStack = [
+  {
+    depth: "02",
+    frame: "user object",
+    phase: "key_or_end",
+    detail: 'waiting for "name" or }',
+  },
+  {
+    depth: "01",
+    frame: "root object",
+    phase: "value",
+    detail: 'pending property "user"',
+  },
 ];
 
 function Caption({ children }: { children: string }) {
@@ -34,15 +75,28 @@ function Caption({ children }: { children: string }) {
 function PipelineFigure() {
   return (
     <div className="overflow-hidden border border-ink/15 bg-graphite text-paper">
-      <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 px-4 py-3">
+        <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-white/60">
+          Generation loop
+        </p>
+        <div className="flex gap-4 font-mono text-[10px] uppercase tracking-[0.12em] text-white/45">
+          <span>model</span>
+          <span>constraint</span>
+          <span>decoder</span>
+          <span>loop</span>
+        </div>
+      </div>
+      <div className="grid grid-cols-2 gap-px bg-white/10 sm:grid-cols-4">
         {pipelineSteps.map((step, index) => (
-          <div
-            key={step.label}
-            className="border-b border-r border-white/10 p-4 last:border-r-0 sm:p-5"
-          >
-            <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-white/60">
-              {String(index + 1).padStart(2, "0")}
-            </p>
+          <div key={step.label} className="bg-graphite p-4">
+            <div className="flex items-baseline justify-between gap-2">
+              <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-white/60">
+                {String(index + 1).padStart(2, "0")}
+              </p>
+              <p className="font-mono text-[9px] uppercase tracking-[0.12em] text-white/40">
+                {step.owner}
+              </p>
+            </div>
             <p className="mt-4 text-sm font-medium leading-tight">{step.label}</p>
             <p className="mt-1 font-mono text-[10px] leading-relaxed text-white/60">
               {step.detail}
@@ -58,10 +112,10 @@ function MaskingFigure() {
   return (
     <div className="overflow-hidden border border-ink/15 bg-graphite text-paper">
       <div className="border-b border-white/10 px-4 py-3 font-mono text-[10px] uppercase tracking-[0.16em] text-white/60">
-        Illustrative candidate set
+        Illustrative first-token candidates
       </div>
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[540px] border-collapse text-left">
+        <table className="w-full min-w-[560px] border-collapse text-left">
           <thead>
             <tr className="border-b border-white/10 font-mono text-[10px] uppercase tracking-[0.12em] text-white/60">
               <th className="px-4 py-3 font-normal">Token</th>
@@ -92,8 +146,8 @@ function MaskingFigure() {
         </table>
       </div>
       <p className="border-t border-white/10 px-4 py-3 font-mono text-[10px] leading-relaxed text-white/60">
-        Valid logits are preserved. Masked logits become -∞, so softmax gives them
-        zero probability.
+        The quoted blank is one whitespace token. Valid logits keep their values.
+        Masked logits become -inf, so softmax gives them zero probability.
       </p>
     </div>
   );
@@ -101,79 +155,118 @@ function MaskingFigure() {
 
 function RegexFigure() {
   return (
-    <div className="border border-ink/15 bg-graphite p-4 text-paper sm:p-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-stretch">
-        {[
-          { label: "Pattern", value: "(cat|dog)(cat|dog)*", note: "source grammar" },
-          { label: "NFA", value: "ε + branching", note: "non-deterministic" },
-          { label: "DFA", value: "deterministic", note: "one state per input" },
-        ].map((item, index) => (
-          <div key={item.label} className="flex flex-1 items-stretch gap-3">
-            <div className="flex-1 border border-white/15 bg-white/[0.03] p-4">
-              <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-white/60">
-                {item.label}
-              </p>
-              <p className="mt-5 break-words font-mono text-sm leading-relaxed">
-                {item.value}
-              </p>
-              <p className="mt-1 font-mono text-[10px] text-white/60">{item.note}</p>
-            </div>
-            {index < 2 ? (
-              <span
-                aria-hidden="true"
-                className="hidden self-center font-mono text-sm text-white/50 sm:block"
-              >
-                →
-              </span>
-            ) : null}
-          </div>
-        ))}
+    <div className="overflow-hidden border border-ink/15 bg-graphite text-paper">
+      <div className="grid gap-px bg-white/10 sm:grid-cols-3">
+        <div className="bg-graphite p-4">
+          <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-white/60">
+            Pattern
+          </p>
+          <p className="mt-5 font-mono text-lg">yes|no</p>
+          <p className="mt-1 font-mono text-[10px] text-white/60">
+            literal alternatives
+          </p>
+        </div>
+        <div className="bg-graphite p-4">
+          <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-white/60">
+            NFA shape
+          </p>
+          <pre className="mt-4 overflow-x-auto font-mono text-[11px] leading-relaxed text-white/80">
+{`start ─ε→ y·e·s ─ε→ accept
+      ─ε→ n·o   ─ε→ accept`}
+          </pre>
+          <p className="mt-1 font-mono text-[10px] text-white/60">
+            Thompson construction
+          </p>
+        </div>
+        <div className="bg-graphite p-4">
+          <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-white/60">
+            DFA state path
+          </p>
+          <pre className="mt-4 overflow-x-auto font-mono text-[11px] leading-relaxed text-white/80">
+{`q0 → q1 → q4 → q5*
+q0 → q2 → q3*`}
+          </pre>
+          <p className="mt-1 font-mono text-[10px] text-white/60">
+            * accepting state
+          </p>
+        </div>
       </div>
-      <p className="mt-4 border-t border-white/10 pt-3 font-mono text-[10px] leading-relaxed text-white/60">
-        Each DFA state represents a set of NFA states. The decoder only needs to
-        track the current DFA state.
+      <div className="border-t border-white/10 px-4 py-4">
+        <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-white/60">
+          DFA transitions
+        </p>
+        <div className="mt-3 grid gap-2 font-mono text-[11px] leading-relaxed text-white/80">
+          <p className="overflow-x-auto whitespace-nowrap">
+            q0 --y--&gt; q1 --e--&gt; q4 --s--&gt; q5 (accept)
+          </p>
+          <p className="overflow-x-auto whitespace-nowrap">
+            q0 --n--&gt; q2 --o--&gt; q3 (accept)
+          </p>
+        </div>
+      </div>
+      <p className="border-t border-white/10 px-4 py-3 font-mono text-[10px] leading-relaxed text-white/60">
+        States q3 and q5 are accepting. There is no outgoing transition from
+        either, so extra characters are rejected.
       </p>
     </div>
   );
 }
 
 function ParserFigure() {
-  const stack = [
-    { label: "object", detail: "expecting a property name or }" },
-    { label: 'property "name"', detail: "awaiting the colon" },
-    { label: "string value", detail: "inside a JSON string" },
-  ];
-
   return (
-    <div className="border border-ink/15 bg-graphite p-4 text-paper sm:p-6">
-      <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-white/60">
-        Parser stack
-      </p>
-      <div className="mt-4 space-y-2">
-        {stack.map((item, index) => (
-          <div
-            key={item.label}
-            className="flex flex-col gap-1 border border-white/15 bg-white/[0.03] px-4 py-3 sm:flex-row sm:items-baseline sm:justify-between"
-          >
-            <p className="font-mono text-xs">
-              <span className="mr-3 text-white/50">{String(index + 1).padStart(2, "0")}</span>
-              {item.label}
+    <div className="overflow-hidden border border-ink/15 bg-graphite text-paper">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 px-4 py-3">
+        <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-white/60">
+          Parser state
+        </p>
+        <p className="font-mono text-[10px] text-white/60">
+          prefix: {'{"user": {'}
+        </p>
+      </div>
+      <div className="p-4 sm:p-5">
+        <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-white/60">
+          Stack, top first
+        </p>
+        <div className="mt-3 space-y-2">
+          {parserStack.map((item) => (
+            <div
+              key={item.depth}
+              className="border border-white/15 bg-white/[0.03] px-3 py-3 sm:px-4"
+            >
+              <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                <p className="font-mono text-xs">
+                  <span className="mr-3 text-white/50">{item.depth}</span>
+                  {item.frame}
+                </p>
+                <p className="font-mono text-[10px] text-white/60">
+                  phase: {item.phase}
+                </p>
+              </div>
+              <p className="mt-1 font-mono text-[10px] text-white/50">
+                {item.detail}
+              </p>
+            </div>
+          ))}
+        </div>
+        <div className="mt-4 grid gap-3 border-t border-white/10 pt-3 sm:grid-cols-2">
+          <div>
+            <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-white/60">
+              Schema
             </p>
-            <p className="pl-8 font-mono text-[10px] text-white/60 sm:pl-0">
-              {item.detail}
+            <p className="mt-1 font-mono text-[10px] leading-relaxed text-white/60">
+              inner object requires name; additionalProperties is false.
             </p>
           </div>
-        ))}
-      </div>
-      <div className="mt-4 grid gap-3 border-t border-white/10 pt-3 sm:grid-cols-2">
-        <p className="font-mono text-[10px] leading-relaxed text-white/60">
-          Grammar state: inside value, next legal input depends on the active
-          context.
-        </p>
-        <p className="font-mono text-[10px] leading-relaxed text-white/60">
-          Schema state: expected type, remaining required fields, and allowed
-          properties.
-        </p>
+          <div>
+            <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-white/60">
+              Next symbols
+            </p>
+            <p className="mt-1 font-mono text-[10px] leading-relaxed text-white/60">
+              &quot; , &#125; , and whitespace. The closing brace is listed but
+              fails the required-property check when consumed.
+            </p>
+          </div>
+        </div>
       </div>
     </div>
   );
@@ -183,28 +276,41 @@ function TokenizerFigure() {
   return (
     <div className="overflow-hidden border border-ink/15 bg-graphite text-paper">
       <div className="border-b border-white/10 px-4 py-3 font-mono text-[10px] uppercase tracking-[0.16em] text-white/60">
-        Token ID → decoded text → constraint check
+        Candidates from q0 for yes|no
       </div>
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[520px] border-collapse text-left">
+        <table className="w-full min-w-[620px] border-collapse text-left">
           <thead>
             <tr className="border-b border-white/10 font-mono text-[10px] uppercase tracking-[0.12em] text-white/60">
-              <th className="px-4 py-3 font-normal">Candidate</th>
+              <th className="px-4 py-3 font-normal">Token</th>
               <th className="px-4 py-3 font-normal">Decoded text</th>
-              <th className="px-4 py-3 font-normal">Check</th>
+              <th className="px-4 py-3 font-normal">DFA walk</th>
+              <th className="px-4 py-3 font-normal">Result</th>
             </tr>
           </thead>
           <tbody className="font-mono text-xs">
             {tokenRows.map((row) => (
-              <tr key={row.token} className="border-b border-white/10 last:border-b-0">
+              <tr
+                key={row.token}
+                className={
+                  row.valid
+                    ? "border-b border-white/10 text-white/80"
+                    : "border-b border-white/10 text-white/50 last:border-b-0"
+                }
+              >
                 <td className="px-4 py-3">{row.token}</td>
-                <td className="px-4 py-3 text-white/65">{row.text}</td>
-                <td className="px-4 py-3 text-[11px] text-white/60">{row.check}</td>
+                <td className="px-4 py-3">{row.text}</td>
+                <td className="px-4 py-3 text-[11px]">{row.walk}</td>
+                <td className="px-4 py-3 text-[11px]">{row.result}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
+      <p className="border-t border-white/10 px-4 py-3 font-mono text-[10px] leading-relaxed text-white/60">
+        The constraint checks the complete decoded text, not only the first
+        character. A token can be valid without completing the pattern.
+      </p>
     </div>
   );
 }
