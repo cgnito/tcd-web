@@ -25,15 +25,33 @@ export function ArticleHeader() {
             {article.title}
           </h1>
 
-          <div className="mt-6 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <div className="mt-6 flex flex-wrap items-baseline gap-x-3 gap-y-2">
             <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-ash">
               Written by
             </span>
             <a
-              href="#author"
-              className="text-sm font-medium text-ink underline decoration-ink/30 decoration-1 underline-offset-4 transition-colors hover:decoration-ink"
+              href={siteConfig.author.xUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="group inline-flex items-baseline gap-1.5 text-sm font-medium text-ink underline decoration-ink/30 decoration-1 underline-offset-4 transition-colors hover:decoration-ink focus-visible:outline-ink"
             >
               {siteConfig.author.displayName}
+              <span
+                aria-hidden="true"
+                className="text-[10px] text-ash transition-colors group-hover:text-ink"
+              >
+                ↗
+              </span>
+            </a>
+            <span
+              aria-hidden="true"
+              className="hidden h-3 w-px translate-y-0.5 bg-ink/15 sm:block"
+            />
+            <a
+              href={`mailto:${siteConfig.author.email}`}
+              className="break-all font-mono text-[11px] text-ash underline decoration-ink/20 decoration-1 underline-offset-4 transition-colors hover:text-ink hover:decoration-ink focus-visible:outline-ink"
+            >
+              {siteConfig.author.email}
             </a>
           </div>
 

@@ -12,6 +12,7 @@ export const siteConfig = {
     name: "Abdulrahmon Adebayo",
     preferredName: "Ayo",
     displayName: "Abdulrahmon Adebayo (Ayo)",
+    email: "abdulrahmon11052008@gmail.com",
     description: "I build things around software, systems, and AI.",
     githubUrl: "https://github.com/cgnito",
     xUrl: "https://x.com/ayoseed",
