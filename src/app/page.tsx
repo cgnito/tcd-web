@@ -1,12 +1,12 @@
 import { ArticleBody } from "@/components/article/article-body";
 import { ArticleHeader } from "@/components/article/article-header";
-import { Walkthrough } from "@/components/walkthrough";
+import { ExplainerVideo } from "@/components/explainer-video";
 
 export default function Home() {
   return (
     <main id="main-content" className="flex-1">
       <ArticleHeader />
-      <Walkthrough />
+      <ExplainerVideo />
       <ArticleBody />
     </main>
   );

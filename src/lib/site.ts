@@ -21,7 +21,7 @@ export const siteConfig = {
 } as const;
 
 export const navigation = [
-  { label: "Walkthrough", href: "#walkthrough" },
+  { label: "Explainer", href: "#explainer" },
   { label: "Article", href: "#why-tcd" },
   { label: "Experiments", href: "#experiments" },
 ] as const;

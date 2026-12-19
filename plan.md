@@ -798,6 +798,83 @@ demonstration into a continuous, multi-cycle explanation of the decoding loop.
 - Public deployment, the final canonical URL, and a social preview image remain
   outside this repository until a host and image are selected.
 
+**Next phase:** Phase 6 — Motion graphic video explainer and copyable email.
+
+---
+
+## Phase 6 — Motion Graphic Video Explainer and Copyable Email
+
+### Goal
+
+Replace the interactive constrained-decoding walkthrough with the supplied
+motion graphic video and make the byline email address easy to copy without
+opening a mail client.
+
+### Acceptance Criteria
+
+- [x] The supplied `tcd-explainer-final.mp4` is served from `public/`.
+- [x] The interactive walkthrough is no longer rendered; playback controls,
+  stepping controls, timelines, and interactive candidate states are removed.
+- [x] The video section occupies the walkthrough's former position in the
+  article and uses the `#explainer` anchor.
+- [x] The video uses native controls, `playsInline`, and `preload="metadata"`;
+  it does not autoplay.
+- [x] The byline email address is plain selectable text with a copy button.
+- [x] No `mailto:` link remains on the page.
+- [x] Copying provides visible and screen-reader feedback.
+- [x] The design remains monochrome, responsive, and keyboard accessible.
+
+### Implementation
+
+- Moved the 15 MB, 1920×1080, 3:33 MP4 to `public/tcd-explainer-final.mp4`.
+- Added `src/components/explainer-video.tsx` with a dark editorial section,
+  native video controls, a direct file link, and no autoplay.
+- Added `src/components/article/copy-email.tsx`: plain selectable address,
+  `Copy` button using the Clipboard API with a legacy fallback, two-second
+  confirmation, and an `aria-live` announcement.
+- Replaced the byline `mailto:` anchor with the copy component.
+- Removed the interactive walkthrough components, sequence data, and associated
+  CSS keyframes/rules.
+- Updated `README.md` to describe the motion graphic video and copyable email.
+
+### Files
+
+- `public/tcd-explainer-final.mp4`
+- `src/components/explainer-video.tsx`
+- `src/components/article/copy-email.tsx`
+- `src/app/page.tsx`
+- `src/components/article/article-header.tsx`
+- `src/lib/site.ts`
+- `src/app/globals.css`
+- `README.md`
+- `plan.md`
+- Removed:
+  - `src/components/walkthrough.tsx`
+  - `src/components/walkthrough/`
+  - `src/content/walkthrough.ts`
+
+### Verification
+
+- `npm run lint` — passed.
+- `npm run typecheck` — passed.
+- `npm run build` — passed; homepage remains statically prerendered.
+- Browser checks at 1440, 820, 390, and 320 pixels found no horizontal
+  overflow, console errors, or page errors.
+- Video metadata loaded as 1920×1080, duration 213.376 seconds, H.264/AAC;
+  `readyState` reached 4, playback advanced, and no media error occurred.
+- Copy action placed `abdulrahmon11052008@gmail.com` on the clipboard, changed
+  the button to `Copied`, announced `Email address copied`, and reset to `Copy`.
+- Confirmed zero `mailto:` links and zero interactive walkthrough buttons or
+  range inputs.
+
+### Known Issues
+
+- The supplied video is 15 MB and has no separate WebVTT captions track.
+- The benchmark remains a small exploratory CPU experiment with one model and
+  five tasks.
+- Public deployment, the final canonical URL, and a social preview image remain
+  outside this repository until a host and image are selected.
+
 **Next phase:** None. The planned phases are complete.
 
 ---

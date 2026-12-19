@@ -1,3 +1,4 @@
+import { CopyEmail } from "@/components/article/copy-email";
 import { InlineText } from "@/components/article/inline-text";
 import { Container } from "@/components/ui/container";
 import { article } from "@/content/article";
@@ -47,12 +48,7 @@ export function ArticleHeader() {
               aria-hidden="true"
               className="hidden h-3 w-px translate-y-0.5 bg-ink/15 sm:block"
             />
-            <a
-              href={`mailto:${siteConfig.author.email}`}
-              className="break-all font-mono text-[11px] text-ash underline decoration-ink/20 decoration-1 underline-offset-4 transition-colors hover:text-ink hover:decoration-ink focus-visible:outline-ink"
-            >
-              {siteConfig.author.email}
-            </a>
+            <CopyEmail email={siteConfig.author.email} />
           </div>
 
           <p className="mt-5 max-w-[700px] text-lg leading-relaxed text-ash sm:text-xl">

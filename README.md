@@ -7,19 +7,16 @@ The site explains why structured generation is difficult, how constrained
 decoding works, how TCD implements regex and JSON Schema constraints, and what
 the project's exploratory benchmark does and does not show.
 
-The article is paired with a continuous interactive walkthrough that follows
-four authored token decisions as they build the JSON object `{"ok": true}`.
-Each cycle shows candidate logits, constraint validation, masking, softmax,
-selection, and parser advancement, with the same three areas kept in view.
-Playback, manual stepping, a scrub timeline, cycle markers, keyboard use, and
-reduced-motion preferences are supported.
+The article is paired with a short motion graphic video explaining how TCD and
+constrained decoding work. The video is served from
+`public/tcd-explainer-final.mp4`.
 
 The article is written by Abdulrahmon Adebayo (Ayo), with project links and
-author links at the end of the piece.
+author links at the end of the piece. The byline email address can be copied
+without opening a mail client.
 
 The site is static: it needs no backend, database, or environment variables.
-Article copy lives in `src/content/article.ts`; walkthrough copy and candidate
-data live in `src/content/walkthrough.ts`.
+Article copy lives in `src/content/article.ts`.
 
 ## Requirements
 
@@ -52,9 +49,8 @@ src/
 ├── components/
 │   ├── article/          # Article header, body, author note, figures, formatting
 │   ├── ui/               # Shared layout primitives
-│   ├── walkthrough/      # Scene, candidates, playback controls, and timeline
-│   └── walkthrough.tsx   # Central constrained-decoding section
-├── content/              # Article copy and walkthrough data
+│   └── explainer-video.tsx # Motion graphic video explainer
+├── content/              # Article copy
 └── lib/                  # Site configuration and navigation
 ```
 
